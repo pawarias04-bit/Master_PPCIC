@@ -1,0 +1,653 @@
+/* ============================================================
+   views2.js — Quiz, evaluaciones, recordatorios, recomendaciones,
+   tutor IA y ajustes.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var Views = window.Views;
+  var E = function (s) { return UI.esc(s); };
+
+  /* ============================================================
+     QUIZ
+     ============================================================ */
+
+  var QS = null; // sesión activa
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function buildQuestions(mod) {
+    var qs = (mod.quiz || []).slice();
+    return qs.map(function (q) {
+      var opts = (q.options || []).map(function (text, i) { return { text: text, correct: i === q.answer }; });
+      opts = shuffle(opts);
+      var ci = -1;
+      opts.forEach(function (o, i) { if (o.correct) ci = i; });
+      return { q: q.q, options: opts.map(function (o) { return o.text; }), answer: ci, explain: q.explain || "" };
+    });
+  }
+
+  function startSession(moduleId, onlyWrong) {
+    var hit = UI.findModule(moduleId);
+    if (!hit) return null;
+    var qs = buildQuestions(hit.mod);
+    if (onlyWrong && QS && QS.moduleId === moduleId && QS.result) {
+      var keep = [];
+      QS.result.review.forEach(function (r, i) {
+        if (!r.correct) keep.push(qs[i]);
+      });
+      if (keep.length) qs = keep;
+    }
+    QS = {
+      moduleId: moduleId,
+      disc: hit.disc,
+      module: hit.mod,
+      questions: qs,
+      answers: [],
+      current: 0,
+      chosen: null,
+      revealed: false,
+      startedAt: Date.now(),
+      result: null
+    };
+    return QS;
+  }
+
+  Views.quiz = function (moduleId) {
+    if (!moduleId) return quizList();
+    if (!QS || QS.moduleId !== moduleId || QS.result) startSession(moduleId);
+    if (QS && QS.result) return quizReview();
+    return quizRun();
+  };
+
+  function quizList() {
+    var html = [];
+    html.push("<h1>Quiz</h1>");
+    html.push('<p class="lead">Cada módulo tiene su propio banco de preguntas. Al terminar, el resultado se registra en Evaluaciones y alimenta tus estadísticas.</p>');
+
+    UI.disciplines().forEach(function (d) {
+      html.push('<h2>' + d.icon + " " + E(d.short || d.name) + "</h2>");
+      html.push('<div class="list">');
+      (d.modules || []).forEach(function (m) {
+        var best = Store.bestPct(m.id);
+        var n = Store.attempts(m.id).length;
+        var cls = best === null ? "" : (best >= 70 ? "chip-ok" : "chip-bad");
+        html.push('<div class="row">' +
+          '<div class="grow"><div class="t">' + E(m.title) + "</div>" +
+          '<div class="d">' + (m.quiz || []).length + " preguntas" + (n ? " · " + n + " intento(s)" : "") + "</div></div>" +
+          '<span class="chip ' + cls + '">' + (best === null ? "Sin evaluar" : "Mejor " + best + "%") + "</span>" +
+          '<button class="btn btn-sm btn-primary" data-action="go" data-route="quiz/' + E(m.id) + '">' + (n ? "Repetir" : "Empezar") + "</button>" +
+        "</div>");
+      });
+      html.push("</div>");
+    });
+    return html.join("");
+  }
+
+  function quizRun() {
+    var q = QS.questions[QS.current];
+    var n = QS.questions.length;
+    var pct = Math.round((QS.current / n) * 100);
+    var html = [];
+
+    html.push('<button class="btn btn-ghost btn-sm" data-action="go" data-route="quiz">← Todos los quizzes</button>');
+    html.push('<div class="spread mt-sm"><div><h1 style="margin-bottom:3px">' + E(QS.module.title) + "</h1>" +
+      '<p class="small muted" style="margin:0">' + QS.disc.icon + " " + E(QS.disc.name) + "</p></div>" +
+      '<span class="chip">Pregunta ' + (QS.current + 1) + " de " + n + "</span></div>");
+    html.push('<div class="mt-sm">' + UI.bar(pct) + "</div>");
+
+    html.push('<div class="card mt"><h3>' + E(q.q) + "</h3>");
+    q.options.forEach(function (opt, i) {
+      var cls = "q-opt";
+      if (QS.revealed) {
+        if (i === q.answer) cls += " ok";
+        else if (i === QS.chosen) cls += " bad";
+      } else if (QS.chosen === i) cls += " sel";
+      html.push('<div class="' + cls + '" data-action="quiz-pick" data-index="' + i + '">' +
+        '<div class="key">' + "ABCDEFGH"[i] + "</div><div class=\"txt\">" + E(opt) + "</div></div>");
+    });
+
+    if (QS.revealed) {
+      var ok = QS.chosen === q.answer;
+      html.push('<div class="explain"><strong style="color:var(--' + (ok ? "ok" : "bad") + ')">' +
+        (ok ? "Correcto." : "Incorrecto. La respuesta correcta es la " + "ABCDEFGH"[q.answer] + ".") + "</strong>" +
+        (q.explain ? "<br>" + E(q.explain) : "") + "</div>");
+    }
+
+    html.push('<div class="btn-row mt">');
+    if (!QS.revealed) {
+      html.push('<button class="btn btn-primary" data-action="quiz-check"' + (QS.chosen === null ? " disabled" : "") + ">Comprobar</button>");
+      html.push('<span class="small muted">Elige una opción.</span>');
+    } else {
+      html.push('<button class="btn btn-primary" data-action="quiz-next">' + (QS.current + 1 < n ? "Siguiente pregunta" : "Ver resultado") + "</button>");
+    }
+    html.push('<button class="btn btn-ghost ml" data-action="go" data-route="estudio/' + E(QS.moduleId) + '">Ver la lección</button>');
+    html.push("</div></div>");
+
+    return html.join("");
+  }
+
+  function quizReview() {
+    var r = QS.result;
+    var html = [];
+    var cls = r.pct >= 85 ? "ok" : (r.pct >= 70 ? "warn" : "bad");
+    var msg = r.pct >= 85 ? "Dominas el tema. Repásalo en una semana para fijarlo." :
+              (r.pct >= 70 ? "Aprobado. Repasa las preguntas falladas antes de avanzar." :
+               "Por debajo del umbral. Vuelve a la lección completa antes de reintentar.");
+
+    html.push('<button class="btn btn-ghost btn-sm" data-action="go" data-route="quiz">← Todos los quizzes</button>');
+    html.push('<h1 class="mt-sm">Resultado</h1>');
+    html.push('<div class="card"><div class="card-h">' +
+      '<div class="ring" style="--p:' + r.pct + ";--c:var(--" + cls + ')"><span>' + r.pct + "%</span></div>" +
+      '<div class="grow"><h3>' + E(QS.module.title) + "</h3>" +
+      '<p class="small muted" style="margin:0">' + r.score + " de " + r.total + " correctas · guardado en Evaluaciones</p></div></div>" +
+      '<div class="callout ' + (cls === "ok" ? "ok" : cls === "warn" ? "warn" : "") + '"><div class="ct">Lectura del resultado</div><p>' + E(msg) + "</p></div>" +
+    "</div>");
+
+    html.push("<h2>Revisión</h2><div class=\"list\">");
+    r.review.forEach(function (x, i) {
+      html.push('<div class="card" style="padding:14px 16px">' +
+        '<div class="spread"><strong style="font-size:14px">' + (i + 1) + ". " + E(x.q) + "</strong>" +
+        '<span class="chip ' + (x.correct ? "chip-ok" : "chip-bad") + '">' + (x.correct ? "Bien" : "Fallada") + "</span></div>" +
+        '<p class="small mt-sm" style="margin-bottom:0"><strong>Correcta:</strong> ' + E(x.options[x.answer]) + "</p>" +
+        (x.yourAnswer === null || x.correct ? "" : '<p class="small muted" style="margin:4px 0 0"><strong>Elegiste:</strong> ' + E(x.options[x.yourAnswer]) + "</p>") +
+        (x.explain ? '<p class="small muted" style="margin:6px 0 0">' + E(x.explain) + "</p>" : "") +
+      "</div>");
+    });
+    html.push("</div>");
+
+    html.push('<div class="btn-row mt">' +
+      '<button class="btn btn-primary" data-action="quiz-restart">Repetir el quiz</button>' +
+      (r.pct < 100 ? '<button class="btn" data-action="quiz-retry-wrong">Repetir solo las falladas</button>' : "") +
+      '<button class="btn" data-action="go" data-route="estudio/' + E(QS.moduleId) + '">Volver a la lección</button>' +
+      '<button class="btn btn-ghost" data-action="go" data-route="evaluaciones">Ver evaluaciones</button>' +
+    "</div>");
+
+    return html.join("");
+  }
+
+  // Se comparte con el simulacro para no tener dos implementaciones distintas
+  // del mezclado de opciones y del reajuste del índice correcto.
+  Views.buildQuestions = buildQuestions;
+
+  // Acciones del quiz (app.js las enruta aquí)
+  Views.quizActions = {
+    pick: function (i) {
+      if (!QS || QS.revealed) return;
+      QS.chosen = i;
+    },
+    check: function () {
+      if (!QS || QS.chosen === null) return;
+      QS.answers[QS.current] = QS.chosen;
+      QS.revealed = true;
+    },
+    next: function () {
+      if (!QS) return;
+      if (QS.current + 1 < QS.questions.length) {
+        QS.current++;
+        QS.chosen = null;
+        QS.revealed = false;
+      } else {
+        finish();
+      }
+    },
+    restart: function () { startSession(QS.moduleId, false); },
+    retryWrong: function () { startSession(QS.moduleId, true); },
+    hasSession: function () { return !!QS; },
+    session: function () { return QS; }
+  };
+
+  function finish() {
+    var review = QS.questions.map(function (q, i) {
+      var yours = QS.answers[i];
+      if (yours === undefined) yours = null;
+      return {
+        q: q.q,
+        options: q.options,
+        answer: q.answer,
+        yourAnswer: yours,
+        correct: yours === q.answer,
+        explain: q.explain
+      };
+    });
+    var score = review.filter(function (r) { return r.correct; }).length;
+    var total = review.length;
+    var pct = total ? Math.round(score / total * 100) : 0;
+    var seconds = Math.round((Date.now() - QS.startedAt) / 1000);
+    QS.result = { score: score, total: total, pct: pct, review: review, seconds: seconds };
+
+    Store.recordAttempt(QS.moduleId, {
+      at: new Date().toISOString(),
+      score: score,
+      total: total,
+      pct: pct,
+      seconds: seconds,
+      answers: QS.answers.slice()
+    });
+
+    if (pct >= 70 && Store.topic(QS.moduleId).status === "todo") {
+      Store.setTopic(QS.moduleId, { status: "estudiando" });
+    }
+    UI.toast("Quiz guardado: " + pct + "%", pct >= 70 ? "ok" : "bad");
+  }
+
+  /* ============================================================
+     EVALUACIONES
+     ============================================================ */
+
+  Views.evaluaciones = function () {
+    var attempts = Store.allAttempts();
+    var html = [];
+
+    html.push("<h1>Evaluaciones</h1>");
+    html.push('<p class="lead">Historial completo de tus quizzes y simulacros, con evolución y puntos débiles por disciplina.</p>');
+
+    if (!attempts.length) {
+      return html.join("") + '<div class="empty"><div class="e">◐</div>Sin evaluaciones registradas.<br>' +
+        '<div class="btn-row mt-sm" style="justify-content:center">' +
+        '<button class="btn btn-primary" data-action="go" data-route="quiz">Hacer el primer quiz</button>' +
+        '<button class="btn" data-action="go" data-route="simulacro">Hacer un simulacro</button></div></div>';
+    }
+
+    var sum = 0, best = 0, worst = 101;
+    attempts.forEach(function (a) { sum += a.pct; if (a.pct > best) best = a.pct; if (a.pct < worst) worst = a.pct; });
+    var avg = Math.round(sum / attempts.length);
+
+    html.push('<div class="grid grid-4 mt">');
+    html.push('<div class="stat"><div class="k">Evaluaciones</div><div class="v">' + attempts.length + '</div><div class="s">intentos totales</div></div>');
+    html.push('<div class="stat"><div class="k">Promedio</div><div class="v">' + avg + '%</div><div class="s">' + (avg >= 70 ? "por encima del umbral" : "bajo el umbral del 70%") + "</div></div>");
+    html.push('<div class="stat"><div class="k">Mejor resultado</div><div class="v">' + best + '%</div><div class="s">tu techo actual</div></div>');
+    html.push('<div class="stat"><div class="k">Peor resultado</div><div class="v">' + worst + '%</div><div class="s">a vigilar</div></div>');
+    html.push("</div>");
+
+    // Por disciplina
+    html.push("<h2>Desglose por disciplina</h2><div class=\"list\">");
+    UI.disciplines().forEach(function (d) {
+      var mods = d.modules || [];
+      var vals = [];
+      mods.forEach(function (m) { var b = Store.bestPct(m.id); if (b !== null) vals.push(b); });
+      var dAvg = vals.length ? Math.round(vals.reduce(function (a, b) { return a + b; }, 0) / vals.length) : null;
+      var evaluated = vals.length, pendingEval = mods.length - evaluated;
+      html.push('<div class="row">' +
+        '<span class="ico">' + d.icon + "</span>" +
+        '<div class="grow"><div class="t">' + E(d.name) + "</div>" +
+        '<div class="mt-sm">' + UI.bar(dAvg || 0, d.color) + "</div></div>" +
+        '<span class="small muted">' + evaluated + " evaluados · " + pendingEval + " pendientes</span>" +
+        '<b class="small">' + (dAvg === null ? "—" : dAvg + "%") + "</b>" +
+      "</div>");
+    });
+    html.push("</div>");
+
+    // Módulos sin evaluar
+    var pending = [];
+    UI.allModules().forEach(function (x) { if (Store.bestPct(x.mod.id) === null) pending.push(x); });
+    if (pending.length) {
+      html.push("<h2>Pendientes de evaluar <span class=\"chip\">" + pending.length + "</span></h2><div class=\"list\">");
+      pending.forEach(function (x) {
+        html.push('<div class="row"><div class="grow"><div class="t">' + E(x.mod.title) + '</div><div class="d">' + E(x.disc.short || x.disc.name) + "</div></div>" +
+          '<button class="btn btn-sm" data-action="go" data-route="quiz/' + E(x.mod.id) + '">Evaluar</button></div>');
+      });
+      html.push("</div>");
+    }
+
+    // Simulacros
+    var sims = Store.allSimulacros();
+    html.push('<h2>Simulacros <span class="chip">' + sims.length + "</span></h2>");
+    if (!sims.length) {
+      html.push('<div class="card"><p style="margin:0" class="muted">Todavía no has hecho ningún simulacro. ' +
+        'Es la mejor forma de saber qué recuerdas en condiciones de examen. ' +
+        '<button class="btn btn-sm btn-primary" data-action="go" data-route="simulacro">Empezar uno</button></p></div>');
+    } else {
+      html.push('<div class="list">');
+      sims.forEach(function (s) {
+        var cls = s.pct >= 85 ? "chip-ok" : (s.pct >= 70 ? "chip-warn" : "chip-bad");
+        var alcance = s.config && s.config.scope === "debil" ? "puntos débiles"
+                    : s.config && s.config.scope === "repaso" ? "repaso de falladas"
+                    : "todas las disciplinas";
+        html.push('<div class="card" style="padding:14px 16px">' +
+          '<div class="spread"><div class="grow">' +
+            '<div class="t" style="font-weight:600">' + s.score + "/" + s.total + " · " + E(alcance) + "</div>" +
+            '<div class="d">' + UI.fmtDate(s.at, true) +
+              (s.seconds ? " · " + Math.round(s.seconds / 60) + " min" : "") + "</div>" +
+          "</div>" +
+          '<span class="chip ' + cls + '">' + s.pct + "%</span>" +
+          '<button class="btn btn-sm btn-ghost btn-danger" data-action="simulacro-del" data-id="' + E(s.id) + '">✕</button>' +
+          "</div>" +
+          '<div class="gap mt-sm">' + UI.disciplines().map(function (d) {
+            var b = s.byDiscipline ? s.byDiscipline[d.id] : null;
+            if (!b) return "";
+            var p = b.total ? Math.round(b.score / b.total * 100) : 0;
+            var c = p >= 70 ? "chip-ok" : (p >= 50 ? "chip-warn" : "chip-bad");
+            return '<span class="chip ' + c + '">' + d.icon + " " + E(d.short || d.name) + " " + b.score + "/" + b.total + "</span>";
+          }).join("") + "</div>" +
+        "</div>");
+      });
+      html.push("</div>");
+    }
+
+    // Historial
+    html.push("<h2>Historial de quizzes</h2><div class=\"list\">");
+    attempts.forEach(function (a) {
+      var hit = UI.findModule(a.moduleId);
+      var title = hit ? hit.mod.title : a.moduleId;
+      var cls = a.pct >= 70 ? "chip-ok" : "chip-bad";
+      html.push('<div class="row">' +
+        '<span class="chip ' + cls + '">' + a.pct + "%</span>" +
+        '<div class="grow"><div class="t">' + E(title) + "</div>" +
+        '<div class="d">' + UI.fmtDate(a.at, true) + " · " + a.score + "/" + a.total + (a.seconds ? " · " + Math.round(a.seconds / 60 * 10) / 10 + " min" : "") + "</div></div>" +
+        '<button class="btn btn-sm btn-ghost" data-action="go" data-route="estudio/' + E(a.moduleId) + '">Repasar</button>' +
+        '<button class="btn btn-sm btn-ghost btn-danger" data-action="attempt-del" data-module="' + E(a.moduleId) + '" data-at="' + E(a.at) + '">Borrar</button>' +
+      "</div>");
+    });
+    html.push("</div>");
+
+    return html.join("");
+  };
+
+  /* ============================================================
+     RECORDATORIOS
+     ============================================================ */
+
+  Views.recordatorios = function () {
+    var html = [];
+    var perm = ("Notification" in window) ? Notification.permission : "no-soportado";
+    var due = Store.dueReminders();
+    var rest = Store.state.reminders.filter(function (r) { return !r.done; });
+    var done = Store.state.reminders.filter(function (r) { return r.done; });
+
+    html.push("<h1>Recordatorios</h1>");
+    html.push('<p class="lead">Planifica sesiones de estudio y repasos. Los avisos del sistema se disparan mientras esta página esté abierta en el navegador; si la cierras, verás la lista al volver.</p>');
+
+    if (perm === "default") {
+      html.push('<div class="callout warn"><div class="ct">Avisos del navegador</div><p>Concede permiso para que te avise aunque estés en otra pestaña. ' +
+        '<button class="btn btn-sm btn-primary" data-action="notif-permission">Conceder permiso</button></p></div>');
+    } else if (perm === "denied") {
+      html.push('<div class="callout warn"><div class="ct">Avisos del navegador</div><p>Los bloqueaste para este sitio. Habilítalos en la barra de direcciones si los quieres. La lista seguirá funcionando igual.</p></div>');
+    } else if (perm === "granted") {
+      html.push('<div class="callout ok"><div class="ct">Avisos activos</div><p>Permiso concedido. Te avisaré de los vencimientos mientras la página esté abierta.</p></div>');
+    }
+
+    // Formulario
+    html.push('<div class="card mt"><h3>Nuevo recordatorio</h3>' +
+      '<div class="grid grid-3">' +
+        '<div class="field"><label>Título</label><input type="text" id="remTitle" placeholder="Repasar complejidad asintótica"></div>' +
+        '<div class="field"><label>Fecha y hora</label><input type="datetime-local" id="remDue" value="' + UI.nowLocalInput(24) + '"></div>' +
+        '<div class="field"><label>Repetición</label><select id="remRepeat">' +
+          '<option value="none">Una sola vez</option><option value="diario">Cada día</option><option value="semanal">Cada semana</option>' +
+        "</select></div>" +
+      "</div>" +
+      '<div class="grid grid-2">' +
+        '<div class="field"><label>Módulo relacionado (opcional)</label><select id="remModule"><option value="">— Ninguno —</option>' +
+          UI.allModules().map(function (x) { return '<option value="' + E(x.mod.id) + '">' + E(x.mod.title) + "</option>"; }).join("") +
+        "</select></div>" +
+        '<div class="field"><label>Nota (opcional)</label><input type="text" id="remNote" placeholder="Capítulo 4, ejercicios 1-8"></div>' +
+      "</div>" +
+      '<button class="btn btn-primary" data-action="rem-add">Añadir recordatorio</button>' +
+    "</div>");
+
+    function renderGroup(title, list, chipCls, chipText) {
+      if (!list.length) return "";
+      var out = '<h2>' + title + ' <span class="chip">' + list.length + "</span></h2><div class=\"list\">";
+      list.forEach(function (r) {
+        var hit = r.moduleId ? UI.findModule(r.moduleId) : null;
+        out += '<div class="row">' +
+          '<span class="chip ' + chipCls + '">' + chipText(r) + "</span>" +
+          '<div class="grow"><div class="t"' + (r.done ? ' style="text-decoration:line-through;opacity:.6"' : "") + ">" + E(r.title) + "</div>" +
+          '<div class="d">' + UI.fmtDate(r.due, true) +
+            (r.repeat && r.repeat !== "none" ? " · " + E(r.repeat) : "") +
+            (hit ? " · " + E(hit.mod.title) : "") +
+            (r.note ? " · " + E(r.note) : "") + "</div></div>" +
+          (hit ? '<button class="btn btn-sm btn-ghost" data-action="go" data-route="estudio/' + E(hit.mod.id) + '">Estudiar</button>' : "") +
+          (!r.done ? '<button class="btn btn-sm" data-action="reminder-done" data-id="' + E(r.id) + '">Hecho</button>' :
+                     '<button class="btn btn-sm btn-ghost" data-action="reminder-reopen" data-id="' + E(r.id) + '">Reabrir</button>') +
+          '<button class="btn btn-sm btn-ghost btn-danger" data-action="reminder-del" data-id="' + E(r.id) + '">✕</button>' +
+        "</div>";
+      });
+      return out + "</div>";
+    }
+
+    html.push(renderGroup("Vencidos", due, "chip-bad", function (r) { return "Vencido"; }));
+    var upcoming = rest.filter(function (r) { return Store.dueReminders().indexOf(r) === -1; });
+    html.push(renderGroup("Pendientes", upcoming, "", function (r) { return UI.relTime(r.due); }));
+    html.push(renderGroup("Completados", done, "chip-ok", function () { return "Hecho"; }));
+
+    if (!Store.state.reminders.length) {
+      html.push('<div class="empty"><div class="e">◔</div>Todavía no hay recordatorios. Crea el primero arriba.</div>');
+    }
+
+    return html.join("");
+  };
+
+  /* ============================================================
+     RECOMENDACIONES
+     ============================================================ */
+
+  Views.recomendaciones = function () {
+    var st = Store.settings();
+    var html = [];
+    html.push("<h1>Recomendaciones</h1>");
+    html.push('<p class="lead">Qué leer y qué ver, disciplina por disciplina. Empieza siempre por el material marcado como punto de entrada; lo demás es profundización.</p>');
+
+    // Rutina sugerida
+    var h = Number(st.hoursPerWeek) || 10;
+    html.push('<div class="card mt"><h3>Rutina semanal sugerida (' + h + " h/semana)</h3>");
+    html.push('<div class="lesson"><ul>');
+    html.push("<li><strong>Repaso espaciado (15 min/día):</strong> abre el Panel y rehaz el quiz del módulo con peor resultado. Sale del olvido y cuesta poco.</li>");
+    html.push("<li><strong>Bloques de " + Math.max(1, Math.round(h / 3)) + " h:</strong> una lección completa + su quiz, sin saltar entre disciplinas en el mismo bloque.</li>");
+    html.push("<li><strong>Un día de solo práctica:</strong> ejercicios del libro de referencia, no lectura nueva.</li>");
+    html.push("<li><strong>Simulacro semanal:</strong> elige 3 módulos al azar y haz sus quizzes seguidos, con cronómetro.</li>");
+    html.push("</ul></div></div>");
+
+    UI.disciplines().forEach(function (d) {
+      html.push('<h2>' + d.icon + " " + E(d.name) + "</h2>");
+      if (d.guide) html.push('<p class="small">' + d.guide + "</p>");
+      html.push('<div class="grid grid-2">');
+      html.push('<div class="card"><h4 style="margin-top:0">Libros</h4><div class="list">' +
+        ((d.books || []).map(Views._internal.resourceRow).join("") || '<p class="small muted">Sin entradas.</p>') + "</div></div>");
+      html.push('<div class="card"><h4 style="margin-top:0">Videos y cursos</h4><div class="list">' +
+        (((d.videos || []).concat(d.courses || [])).map(Views._internal.resourceRow).join("") || '<p class="small muted">Sin entradas.</p>') + "</div></div>");
+      html.push("</div>");
+    });
+
+    html.push('<div class="callout mt"><div class="ct">Cómo elegir</div><p>No leas dos libros del mismo tema en paralelo: elige uno como principal y usa el otro solo como consulta cuando algo no te cierre. ' +
+      "Para la prueba pesa más resolver problemas que acumular lecturas.</p></div>");
+
+    return html.join("");
+  };
+
+  /* ============================================================
+     TUTOR IA
+     ============================================================ */
+
+  var TUTOR = { messages: [], ctxModule: "", busy: false };
+
+  Views.tutor = function () {
+    var cfg = Store.settings().ai;
+    var html = [];
+    html.push("<h1>Tutor IA</h1>");
+    html.push('<p class="lead">Pregunta lo que no entiendas. Puedes anclar la conversación a un módulo para que la IA use su temario como contexto.</p>');
+
+    if (!AI.isConfigured(cfg)) {
+      html.push('<div class="callout warn"><div class="ct">Falta configurar el modelo</div>' +
+        "<p>Ve a <strong>Ajustes → Tutor IA</strong> y pon la URL base, la clave y el nombre del modelo. Sin eso no puedo responder nada: no hay ninguna IA embebida en esta página.</p>" +
+        '<button class="btn btn-sm btn-primary" data-action="go" data-route="ajustes">Ir a Ajustes</button></div>');
+    }
+
+    html.push('<div class="card mt"><div class="spread">' +
+      '<div class="field" style="margin:0;flex:1"><label>Contexto de la conversación</label>' +
+      '<select data-tutor-ctx>' + '<option value="">Sin contexto específico</option>' +
+      UI.allModules().map(function (x) {
+        return '<option value="' + E(x.mod.id) + '"' + (TUTOR.ctxModule === x.mod.id ? " selected" : "") + ">" + E(x.disc.short || x.disc.name) + " · " + E(x.mod.title) + "</option>";
+      }).join("") + "</select></div>" +
+      '<button class="btn btn-ghost btn-sm" data-action="tutor-clear">Limpiar conversación</button>' +
+    "</div></div>");
+
+    html.push('<div class="chat-wrap"><div class="chat-log" id="chatLog">');
+    if (!TUTOR.messages.length) {
+      html.push('<div class="msg sys">Pregunta lo que quieras: "explícame la diferencia entre complejidad amortizada y en el peor caso", "ponme un ejemplo de pipeline en CPU", "hazme 3 preguntas de repaso sobre esto".</div>');
+    }
+    TUTOR.messages.forEach(function (m) {
+      if (m.role === "user") html.push('<div class="msg me">' + E(m.content) + "</div>");
+      else html.push('<div class="msg ai">' + AI.md(m.content) + "</div>");
+    });
+    if (TUTOR.busy) html.push('<div class="msg ai typing"><i></i><i></i><i></i></div>');
+    html.push("</div>");
+
+    html.push('<div class="chat-input">' +
+      '<textarea id="tutorInput" placeholder="Escribe tu pregunta y pulsa Enviar (Enter)…"></textarea>' +
+      '<button class="btn btn-primary" data-action="tutor-send"' + (TUTOR.busy ? " disabled" : "") + ">Enviar</button>" +
+      '<button class="btn btn-ghost" data-action="tutor-save" title="Guardar la última respuesta en tus dudas">Guardar duda</button>' +
+    "</div></div>");
+
+    return html.join("");
+  };
+
+  Views.tutorSend = function (text) {
+    if (!text || TUTOR.busy) return;
+    TUTOR.messages.push({ role: "user", content: text });
+    TUTOR.busy = true;
+    render();
+
+    AI.send(tutorSystem(), tutorMessages()).then(function (out) {
+      TUTOR.messages.push({ role: "assistant", content: out });
+      TUTOR.busy = false;
+      render();
+      scrollChat();
+    }).catch(function (err) {
+      TUTOR.busy = false;
+      TUTOR.messages.push({ role: "assistant", content: "**Error al consultar el modelo.** " + err.message });
+      render();
+      scrollChat();
+      UI.toast("Error del tutor: " + err.message, "bad");
+    });
+  };
+
+  function tutorMessages() {
+    // Últimos 12 turnos para no disparar el costo.
+    return TUTOR.messages.slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
+  }
+
+  function tutorSystem() {
+    var st = Store.settings();
+    var parts = [];
+    parts.push("Eres un tutor de posgrado en Ciencias e Ingeniería de la Computación, en español neutro y directo. " +
+      "Enseñas para una prueba de conocimientos de maestría. Explicas con rigor pero sin adornos, usas ejemplos concretos y " +
+      "terminas casi siempre con una pregunta corta para comprobar que el alumno entendió. Si el alumno se equivoca, lo corriges sin rodeos. " +
+      "No inventes datos: si algo no lo sabes con seguridad, dilo. Usa Markdown sencillo (listas, negritas, bloques de código).");
+    if (st.studentName) parts.push("El alumno se llama " + st.studentName + ".");
+
+    var ctx = TUTOR.ctxModule;
+    if (ctx) {
+      var hit = UI.findModule(ctx);
+      if (hit) {
+        parts.push("Contexto: estamos estudiando el módulo \"" + hit.mod.title + "\" de la disciplina \"" + hit.disc.name + "\". " +
+          "Objetivos del módulo: " + (hit.mod.objectives || []).join("; ") + ". " +
+          "Cíñete a este temario salvo que el alumno pida ampliar.");
+      }
+    }
+
+    var ov = Store.overall(UI.curriculum());
+    parts.push("Progreso actual del alumno: " + ov.pct + "% global, promedio " + (ov.avgQuiz === null ? "sin datos" : ov.avgQuiz + "%") + " en quizzes.");
+    var weak = Store.weakModules(UI.curriculum(), 3);
+    if (weak.length) {
+      parts.push("Módulos donde va más flojo: " + weak.map(function (w) { return w.mod.title; }).join("; ") + ". Tenlo en cuenta si pide recomendaciones.");
+    }
+    return parts.join(" ");
+  }
+
+  function scrollChat() {
+    var log = document.getElementById("chatLog");
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+  Views.scrollChat = scrollChat;
+
+  Views.tutorState = TUTOR;
+
+  /* ============================================================
+     AJUSTES
+     ============================================================ */
+
+  Views.ajustes = function () {
+    var st = Store.settings();
+    var ai = st.ai || {};
+    var html = [];
+    html.push("<h1>Ajustes</h1>");
+    html.push('<p class="lead">Todo lo de esta aplicación vive en tu navegador. Nada se envía a ningún servidor salvo las preguntas que tú escribas al Tutor IA.</p>');
+
+    var tema = Store.state.theme || "dark";
+
+    html.push('<div class="card mt"><h3>Apariencia</h3>' +
+      '<p class="small">Elige cómo se ve la aplicación. Con «Automático» sigue la preferencia de tu sistema operativo y cambia sola si tú la cambias.</p>' +
+      '<div class="btn-row">' +
+        '<button class="btn' + (tema === "light" ? " btn-primary" : "") + '" data-action="set-theme" data-theme="light">☀ Modo claro</button>' +
+        '<button class="btn' + (tema === "dark" ? " btn-primary" : "") + '" data-action="set-theme" data-theme="dark">☾ Modo oscuro</button>' +
+        '<button class="btn' + (tema === "system" ? " btn-primary" : "") + '" data-action="set-theme" data-theme="system">◐ Automático</button>' +
+      "</div>" +
+      '<div class="hint mt-sm">También tienes el icono de sol y luna en la barra superior, disponible en cualquier sección.</div>' +
+    "</div>");
+
+    html.push('<div class="card"><h3>Plan de estudio</h3>' +
+      '<div class="grid grid-3">' +
+        '<div class="field"><label>Tu nombre (opcional)</label><input type="text" id="setName" value="' + E(st.studentName || "") + '"></div>' +
+        '<div class="field"><label>Fecha de la prueba</label><input type="date" id="setExam" value="' + E(st.examDate || "") + '"></div>' +
+        '<div class="field"><label>Horas de estudio por semana</label><input type="number" id="setHours" min="1" max="112" value="' + E(st.hoursPerWeek || 10) + '">' +
+          '<div class="hint">Equivale a ' + Math.round((Number(st.hoursPerWeek) || 10) / 7 * 10) / 10 + " h al día.</div></div>" +
+      "</div>" +
+      '<button class="btn btn-primary" data-action="save-plan">Guardar</button>' +
+    "</div>");
+
+    html.push('<div class="card"><h3>Tutor IA</h3>' +
+      '<p class="small">Esta aplicación no incluye ningún modelo. Conecta el que ya uses. Los dos formatos más comunes: ' +
+      "<strong>Anthropic</strong> (<code>/v1/messages</code>) y <strong>OpenAI-compatible</strong> (<code>/chat/completions</code>).</p>" +
+      '<div class="grid grid-2">' +
+        '<div class="field"><label>Formato de API</label><select id="aiProvider">' +
+          '<option value="anthropic"' + (ai.provider === "anthropic" ? " selected" : "") + ">Anthropic (/v1/messages)</option>" +
+          '<option value="openai"' + (ai.provider === "openai" ? " selected" : "") + ">OpenAI-compatible (/chat/completions)</option>" +
+        "</select></div>" +
+        '<div class="field"><label>Nombre del modelo</label><input type="text" id="aiModel" value="' + E(ai.model || "") + '" placeholder="p. ej. claude-sonnet-5-5 o el id de tu proveedor"></div>' +
+      "</div>" +
+      '<div class="field"><label>URL base (sin la ruta final)</label><input type="text" id="aiBase" value="' + E(ai.baseUrl || "") + '" placeholder="https://api.anthropic.com">' +
+        '<div class="hint">Se le añade <code>/v1/messages</code> o <code>/chat/completions</code> según el formato.</div></div>' +
+      '<div class="field"><label>Clave de API</label><input type="password" id="aiKey" value="' + E(ai.apiKey || "") + '" autocomplete="off">' +
+        '<div class="hint">Se guarda en este navegador. Si el proveedor no exige clave (un servidor local), déjala vacía.</div></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="field"><label>Máximo de tokens por respuesta</label><input type="number" id="aiTokens" min="200" max="8000" value="' + E(ai.maxTokens || 1600) + '"></div>' +
+        '<div class="field"><label>Temperatura</label><input type="number" id="aiTemp" min="0" max="1" step="0.1" value="' + E(ai.temperature === undefined ? 0.3 : ai.temperature) + '"></div>' +
+      "</div>" +
+      '<div class="btn-row"><button class="btn btn-primary" data-action="save-ai">Guardar</button>' +
+      '<button class="btn" data-action="test-ai">Probar conexión</button></div>' +
+      '<div id="aiTestOut" class="mt-sm"></div>' +
+      '<div class="callout warn mt"><div class="ct">Si falla la conexión</div><p>Desde una página abierta como archivo local, el navegador puede bloquear la petición por CORS. ' +
+        "Suele venir del encabezado <code>Access-Control-Allow-Origin</code> del proveedor, no de esta aplicación. La prueba de conexión te dirá el error exacto.</p></div>" +
+    "</div>");
+
+    html.push('<div class="card"><h3>Datos</h3>' +
+      '<p class="small">Copia de seguridad de tu progreso, notas, quizzes y recordatorios.</p>' +
+      '<div class="btn-row">' +
+        '<button class="btn" data-action="export">Exportar JSON</button>' +
+        '<button class="btn" data-action="import">Importar JSON</button>' +
+        '<input type="file" id="importFile" accept="application/json" class="hide">' +
+        '<button class="btn btn-danger" data-action="wipe">Borrar todo</button>' +
+      "</div>" +
+    "</div>");
+
+    html.push('<div class="card"><h3>Acerca de</h3><p class="small" style="margin:0">' +
+      "Maestría · Ciencia e Ingeniería de la Computación — panel de estudio local. " +
+      UI.disciplines().length + " disciplinas, " + UI.allModules().length + " módulos, " + UI.totalHours() + " horas de contenido estimadas.</p></div>");
+
+    return html.join("");
+  };
+
+  function render() {
+    if (window.App && App.rerender) App.rerender();
+  }
+
+  window.Views = Views;
+})();

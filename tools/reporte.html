@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte técnico — Panel de estudio para la maestría</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.55;
+    color: #14181f;
+    background: #fff;
+  }
+
+  h1, h2, h3, h4 { line-height: 1.25; margin: 0; }
+  h1 { font-size: 22pt; letter-spacing: -.4pt; }
+  h2 {
+    font-size: 14pt; margin: 0 0 8mm;
+    padding-bottom: 2mm;
+    border-bottom: 2px solid #1f5fbf;
+    color: #10305e;
+    page-break-after: avoid;
+  }
+  h3 { font-size: 11.5pt; margin: 6mm 0 2mm; color: #10305e; page-break-after: avoid; }
+  h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+
+  code {
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 9pt;
+    background: #eef2f8;
+    border: 1px solid #dde4ee;
+    border-radius: 2px;
+    padding: .3mm 1mm;
+  }
+  pre {
+    background: #f5f8fc;
+    border: 1px solid #dde4ee;
+    border-left: 3px solid #1f5fbf;
+    border-radius: 2px;
+    padding: 3mm 4mm;
+    margin: 0 0 3.5mm;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 8.6pt;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+  }
+  pre code { background: none; border: none; padding: 0; font-size: inherit; }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.2pt; page-break-inside: avoid; }
+  th, td { text-align: left; padding: 1.6mm 2.4mm; border-bottom: 1px solid #dde4ee; vertical-align: top; }
+  th { background: #f0f4fa; color: #10305e; font-size: 8.6pt; text-transform: uppercase; letter-spacing: .3pt; }
+  tr:nth-child(even) td { background: #fafbfd; }
+
+  .section { page-break-before: always; }
+  .no-break { page-break-inside: avoid; }
+
+  /* Portada */
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .cover .eyebrow { font-size: 9pt; text-transform: uppercase; letter-spacing: 2pt; color: #1f5fbf; margin-bottom: 5mm; }
+  .cover h1 { font-size: 30pt; line-height: 1.1; margin-bottom: 5mm; color: #0c1a2e; }
+  .cover .sub { font-size: 12.5pt; color: #4a5766; max-width: 140mm; margin-bottom: 14mm; }
+  .cover .rule { width: 40mm; height: 3px; background: #1f5fbf; margin-bottom: 14mm; }
+  .cover .meta { font-size: 9.5pt; color: #4a5766; }
+  .cover .meta b { color: #14181f; font-weight: 600; }
+
+  .lead { font-size: 11pt; color: #334155; }
+
+  .callout {
+    border: 1px solid #dde4ee;
+    border-left: 3px solid #1f5fbf;
+    background: #f7f9fc;
+    padding: 2.6mm 3.6mm;
+    margin: 0 0 3.5mm;
+    page-break-inside: avoid;
+    font-size: 9.6pt;
+  }
+  .callout.warn { border-left-color: #b8720a; background: #fdf8f0; }
+  .callout.ok { border-left-color: #1a7f4b; background: #f2faf5; }
+  .callout .ct { font-size: 8pt; text-transform: uppercase; letter-spacing: .8pt; color: #64748b; margin-bottom: 1mm; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .kpis { display: flex; gap: 3mm; margin: 0 0 5mm; }
+  .kpi { flex: 1; border: 1px solid #dde4ee; border-radius: 2px; padding: 3mm; }
+  .kpi .k { font-size: 7.8pt; text-transform: uppercase; letter-spacing: .6pt; color: #64748b; }
+  .kpi .v { font-size: 17pt; font-weight: 700; color: #10305e; line-height: 1.1; margin-top: 1mm; }
+  .kpi .s { font-size: 8.2pt; color: #64748b; }
+
+  .badge { display: inline-block; font-size: 8pt; padding: .6mm 2mm; border-radius: 9pt; background: #eef2f8; border: 1px solid #dde4ee; }
+  .badge.ok { background: #eaf7ef; border-color: #bfe3cd; color: #14603a; }
+
+  .toc { font-size: 10pt; }
+  .toc ol { padding-left: 6mm; }
+  .toc li { margin-bottom: 1.6mm; }
+
+  .foot { margin-top: 6mm; padding-top: 2mm; border-top: 1px solid #dde4ee; font-size: 8.2pt; color: #64748b; }
+  .muted { color: #64748b; }
+  .small { font-size: 9pt; }
+
+  /* En pantalla se simula la hoja: los márgenes de @page solo existen al imprimir. */
+  @media screen {
+    html { background: #e9edf3; }
+    body {
+      width: 210mm;
+      max-width: 100%;
+      margin: 14mm auto;
+      padding: 16mm 16mm 20mm;
+      background: #fff;
+      box-sizing: border-box;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, .12);
+    }
+    h2 { margin-top: 12mm; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= PORTADA ================= -->
+<div class="cover">
+  <div class="eyebrow">Reporte técnico</div>
+  <h1>Panel de estudio para la prueba de conocimientos</h1>
+  <div class="sub">Maestría en Ciencias e Ingeniería de la Computación.<br>
+  Documentación de la metodología, la arquitectura, las tecnologías y el proceso de verificación del sitio.</div>
+  <div class="rule"></div>
+  <div class="meta">
+    <b>Versión:</b> 1.0 &nbsp;·&nbsp; <b>Fecha:</b> 4 de diciembre de 2026<br>
+    <b>Tipo de entrega:</b> aplicación web local, sin servidor ni dependencias externas<br>
+    <b>Verificación:</b> 169 comprobaciones automáticas superadas
+  </div>
+</div>
+
+<!-- ================= ÍNDICE ================= -->
+<h2>Índice</h2>
+<div class="toc">
+<ol>
+  <li>Resumen ejecutivo</li>
+  <li>Metodología de construcción</li>
+  <li>Arquitectura del sistema</li>
+  <li>Tecnologías utilizadas</li>
+  <li>Modelo de datos</li>
+  <li>Funcionalidades y lógica interna</li>
+  <li>Algoritmos destacados</li>
+  <li>Verificación y control de calidad</li>
+  <li>Defectos encontrados y corregidos</li>
+  <li>Decisiones y compromisos</li>
+  <li>Limitaciones conocidas</li>
+  <li>Mantenimiento y extensión</li>
+  <li>Métricas finales</li>
+</ol>
+</div>
+
+<div class="foot">Documento generado a partir del código fuente del proyecto. No contiene datos personales ni credenciales.</div>
+
+<!-- ================= 1 ================= -->
+<div class="section">
+<h2>1. Resumen ejecutivo</h2>
+
+<p class="lead">El proyecto es una aplicación web de estudio que se ejecuta íntegramente en el navegador, sin servidor, sin instalación y sin dependencias externas. Su objetivo es preparar la prueba de conocimientos de una maestría en Ciencias e Ingeniería de la Computación, cubriendo el temario, midiendo el progreso y organizando el estudio diario.</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">Disciplinas</div><div class="v">5</div><div class="s">áreas del perfil de egreso</div></div>
+  <div class="kpi"><div class="k">Módulos</div><div class="v">40</div><div class="s">8 por disciplina</div></div>
+  <div class="kpi"><div class="k">Preguntas</div><div class="v">220</div><div class="s">con explicación</div></div>
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="k">Contenido</div><div class="v">210 h</div><div class="s">estimadas de estudio</div></div>
+  <div class="kpi"><div class="k">Teoría</div><div class="v">~29 000</div><div class="s">palabras redactadas</div></div>
+  <div class="kpi"><div class="k">Pruebas</div><div class="v">169</div><div class="s">automáticas</div></div>
+</div>
+
+<h3>Qué problema resuelve</h3>
+<p>Estudiar para una prueba de posgrado exige tres cosas que suelen estar separadas: el material, un método para saber qué se ha asimilado y un plan que quepa en el tiempo disponible. Esta aplicación reúne las tres y las conecta: el resultado de una evaluación modifica la prioridad de repaso, y esa prioridad ordena el plan diario.</p>
+
+<h3>Qué no es</h3>
+<ul>
+  <li>No es un curso oficial ni sustituye al temario de la institución: es una guía de estudio basada en el perfil de egreso declarado.</li>
+  <li>No incluye ningún modelo de inteligencia artificial: el tutor se conecta al proveedor que el usuario configure.</li>
+  <li>No sincroniza entre dispositivos: el progreso vive en el navegador y se transporta mediante exportación JSON.</li>
+</ul>
+
+<div class="callout ok">
+  <div class="ct">Resultado</div>
+  <p>Aplicación funcional, verificada con pruebas automatizadas sobre navegador real, entregada como carpeta de archivos que se abre con doble clic. Sin instalador, sin cuenta, sin conexión obligatoria.</p>
+</div>
+</div>
+
+<!-- ================= 2 ================= -->
+<div class="section">
+<h2>2. Metodología de construcción</h2>
+
+<p>El trabajo se organizó en seis fases secuenciales, cada una con un criterio de salida verificable. No se planificó como una cascada rígida: cada fase se revisó cuando la verificación reveló problemas.</p>
+
+<h3>Fase 1 — Traducción del perfil de egreso a un temario</h3>
+<p>El punto de partida fueron dos párrafos del perfil de egreso. De ellos se extrajeron cinco áreas de conocimiento explícitas y una sexta implícita (las «bases teóricas y los métodos experimentales»), que se resolvió como disciplina de fundamentos matemáticos. Cada disciplina se descompuso en ocho módulos, agrupados en tres niveles: <em>base</em>, <em>intermedio</em> y <em>avanzado</em>. El criterio de salida fue que ningún módulo quedara sin ubicar en un nivel ni sin relación con una competencia del perfil.</p>
+
+<h3>Fase 2 — Modelo de datos antes que interfaz</h3>
+<p>Se decidió que el temario fuera <strong>datos, no código</strong>. Esto permite añadir módulos sin tocar la aplicación y hace posible validarlo automáticamente. Se definió un esquema para disciplina, módulo y pregunta, y se escribió primero un validador que comprobara ese esquema. La consecuencia práctica: cada error de contenido aparece como un mensaje concreto, no como una pantalla rota.</p>
+
+<h3>Fase 3 — Motor de la aplicación</h3>
+<p>Se construyó en cuatro capas separadas: estado y persistencia, utilidades de interfaz, vistas y controlador de eventos. La separación no es decorativa: permitió probar la lógica (progreso, corrección de quizzes, reparto del horario) sin navegador y sin depender del renderizado.</p>
+
+<h3>Fase 4 — Redacción del contenido</h3>
+<p>Cada módulo se redactó con una estructura fija: objetivos, lección de teoría, puntos clave, errores frecuentes de examen, recursos para profundizar y banco de preguntas con explicación. La estructura fija reduce la carga cognitiva al estudiar y hace que la validación sea posible. El contenido se escribió en español, con notación y terminología técnica sin traducir cuando es la forma estándar en la disciplina.</p>
+
+<h3>Fase 5 — Verificación automatizada</h3>
+<p>Se implementaron dos niveles de comprobación:</p>
+<ul>
+  <li><strong>Validador de contenido</strong> ejecutado con Node.js: comprueba identificadores únicos, índices de respuesta dentro de rango, opciones duplicadas o vacías, etiquetas HTML desbalanceadas, campos obligatorios y URLs mal formadas.</li>
+  <li><strong>Autoprueba en navegador real</strong>: 169 comprobaciones que ejercitan la lógica y la interfaz, incluidos clics reales sobre los elementos de la página.</li>
+</ul>
+
+<h3>Fase 6 — Iteración guiada por los fallos</h3>
+<p>La fase de verificación no fue una confirmación final: cambió el código. Varios defectos solo aparecieron al simular la interacción (un menú que no respondía, una vista que lanzaba una excepción, una ponderación invertida). El criterio de salida del proyecto no fue «parece que funciona» sino «las pruebas pasan y las capturas coinciden con lo esperado».</p>
+
+<div class="callout">
+  <div class="ct">Principio de trabajo</div>
+  <p>Toda afirmación sobre el estado del sistema se verificó ejecutándolo. Cuando una comprobación falló por una expectativa equivocada de la propia prueba, se corrigió la prueba y se dejó constancia; cuando falló por un defecto real, se corrigió el código.</p>
+</div>
+</div>
+
+<!-- ================= 3 ================= -->
+<div class="section">
+<h2>3. Arquitectura del sistema</h2>
+
+<h3>3.1. Decisión principal: aplicación estática sin servidor</h3>
+<p>La aplicación es un conjunto de archivos HTML, CSS y JavaScript que el navegador ejecuta directamente desde el sistema de archivos. No hay compilación, empaquetado ni proceso de despliegue. El estado se guarda en <code>localStorage</code>.</p>
+
+<table>
+  <tr><th>Requisito</th><th>Cómo se cumple</th></tr>
+  <tr><td>Funcionar sin conexión</td><td>Todo el contenido está en archivos locales; no se carga nada de la red.</td></tr>
+  <tr><td>No requerir instalación</td><td>Se abre con doble clic; no hay dependencias ni gestor de paquetes.</td></tr>
+  <tr><td>No perder datos</td><td><code>localStorage</code> por origen + exportación/importación JSON.</td></tr>
+  <tr><td>Ser auditable</td><td>Sin código minificado ni bibliotecas de terceros: todo el código es legible.</td></tr>
+</table>
+
+<h3>3.2. Restricción técnica que condicionó el diseño</h3>
+<p>El navegador bloquea los módulos ES (<code>&lt;script type="module"&gt;</code>) cuando la página se abre como <code>file://</code>, por la política de origen. Por eso todos los scripts son <strong>clásicos</strong> y se comunican mediante un espacio de nombres global explícito (<code>window.Store</code>, <code>window.UI</code>, <code>window.Views</code>, <code>window.App</code>). Es una decisión de compatibilidad, no de estilo.</p>
+<p>Del mismo modo, las peticiones <code>fetch</code> a archivos locales están prohibidas, así que el temario no se carga como JSON: se incluye como archivos JavaScript que registran los datos en una variable global.</p>
+
+<h3>3.3. Capas</h3>
+<pre>index.html            Estructura del documento y orden de carga
+styles.css            Sistema de diseño (temas, componentes, impresión)
+
+data/disciplinas/*.js Contenido: 5 archivos, uno por disciplina
+
+js/store.js           Estado, persistencia y cálculos (progreso, estadísticas)
+js/ui.js              Utilidades de interfaz y búsqueda en el currículo
+js/ai.js              Cliente del proveedor de IA y renderizado de Markdown
+js/views.js           Vistas: panel, ruta, disciplinas, lección
+js/views2.js          Vistas: quiz, evaluaciones, recordatorios, recomendaciones,
+                      tutor, ajustes
+js/simulacro.js       Examen cruzado: selección, temporizador, corrección
+js/horario.js         Planificador diario
+js/app.js             Enrutado por hash, acciones, avisos, arranque
+
+tools/                Validación, autoprueba y capturas (no forma parte del sitio)</pre>
+
+<h3>3.4. Flujo de datos</h3>
+<p>El flujo es unidireccional y explícito:</p>
+<pre>evento del usuario
+    → controlador (js/app.js) identifica data-action
+        → modifica el estado (js/store.js) y persiste
+            → re-renderiza la vista activa (js/views*.js)
+                → el estado leído por la vista refleja el cambio</pre>
+<p>No hay observadores ni reactividad implícita: cada acción declara explícitamente qué cambia y ordena un re-render. Con la escala del proyecto, esto es más simple de razonar y de depurar que un sistema reactivo.</p>
+
+<h3>3.5. Enrutado</h3>
+<p>Se usa el fragmento de URL (<code>#/ruta/argumento</code>) por dos motivos: funciona en <code>file://</code> y permite guardar enlaces a módulos concretos. El enrutador traduce el fragmento a una vista y actualiza el título, el elemento activo del menú y la barra de progreso.</p>
+</div>
+
+<!-- ================= 4 ================= -->
+<div class="section">
+<h2>4. Tecnologías utilizadas</h2>
+
+<h3>4.1. Plataforma del cliente</h3>
+<table>
+  <tr><th>Tecnología</th><th>Uso concreto en el proyecto</th></tr>
+  <tr><td>HTML5</td><td>Estructura semántica, formularios nativos (<code>&lt;input type="date"&gt;</code>, <code>&lt;select&gt;</code>), <code>&lt;details&gt;</code> para el plan plegable.</td></tr>
+  <tr><td>CSS3</td><td>Variables personalizadas para los temas; Grid y Flexbox para la composición; <code>color-mix()</code> para transparencias derivadas; <code>conic-gradient()</code> para los anillos de progreso; <code>@media</code> para móvil y <code>prefers-color-scheme</code> para el tema automático; <code>@media print</code>.</td></tr>
+  <tr><td>JavaScript (ES5 compatible)</td><td>Toda la lógica. Se evitó sintaxis que requiriera transpilación para que el código funcione tal cual en cualquier navegador moderno.</td></tr>
+  <tr><td>localStorage</td><td>Persistencia del progreso, notas, intentos, simulacros, recordatorios y ajustes.</td></tr>
+  <tr><td>Fetch API</td><td>Llamadas al proveedor de IA configurado por el usuario.</td></tr>
+  <tr><td>Notification API</td><td>Avisos de recordatorios mientras la página está abierta.</td></tr>
+  <tr><td>matchMedia</td><td>Detección del tema del sistema y escucha de cambios.</td></tr>
+  <tr><td>Blob y URL.createObjectURL</td><td>Exportación del progreso como archivo JSON descargable.</td></tr>
+  <tr><td>Intl / toLocaleDateString</td><td>Fechas en español sin bibliotecas de internacionalización.</td></tr>
+  <tr><td>Unicode</td><td>Iconografía (◈ ⌁ ▤ ◐ ◑ ▲ ◔ ▣ ✦ ⚙ y glifos matemáticos) sin fuentes ni imágenes externas.</td></tr>
+</table>
+
+<h3>4.2. Herramientas de desarrollo y verificación</h3>
+<table>
+  <tr><th>Herramienta</th><th>Función</th></tr>
+  <tr><td>Node.js</td><td>Ejecución del validador de contenido (<code>tools/validate.js</code>) y comprobación de sintaxis de cada archivo JS (<code>node --check</code>).</td></tr>
+  <tr><td>Chromium en modo headless</td><td>Ejecución de la autoprueba en un navegador real, captura de pantalla de las vistas y verificación del DOM renderizado. Permitió detectar defectos que una revisión del código no revela.</td></tr>
+  <tr><td>Microsoft Edge</td><td>Motor de impresión para generar este PDF desde HTML.</td></tr>
+  <tr><td>Git</td><td>Control de versiones del entorno de trabajo.</td></tr>
+</table>
+
+<h3>4.3. Lo que deliberadamente no se usó</h3>
+<ul>
+  <li><strong>Frameworks (React, Vue, Angular):</strong> el estado es pequeño y el renderizado es síncrono; un framework añadiría proceso de compilación y una dependencia que hay que versionar, sin beneficio proporcional.</li>
+  <li><strong>Bibliotecas de UI:</strong> un sistema de diseño propio de ~700 líneas cubre todos los componentes necesarios y elimina el riesgo de que una actualización externa rompa la aplicación.</li>
+  <li><strong>CDN y fuentes web:</strong> implican depender de la red. La aplicación funciona sin conexión y sin rastreo.</li>
+  <li><strong>Backend y base de datos:</strong> el progreso es personal y local; un servidor añadiría autenticación, alojamiento y obligaciones de privacidad sin resolver ningún problema real del usuario.</li>
+  <li><strong>Transpiladores y bundlers:</strong> incompatibles con la restricción de <code>file://</code> y con el objetivo de que el código sea legible y auditable.</li>
+</ul>
+
+<div class="callout">
+  <div class="ct">Consecuencia de estas decisiones</div>
+  <p>El resultado es una aplicación de menos de un megabyte, sin dependencias de terceros, que no puede romperse por una actualización externa y que se puede leer y modificar por completo. El coste es que no hay sincronización entre dispositivos ni ejecución en segundo plano.</p>
+</div>
+</div>
+
+<!-- ================= 5 ================= -->
+<div class="section">
+<h2>5. Modelo de datos</h2>
+
+<h3>5.1. Estructura del currículo (contenido, inmutable)</h3>
+<pre>disciplina {
+  id, name, short, icon, color, blurb, why, guide
+  route:   [ { title, detail } ]
+  modules: [ modulo ]
+  books, videos, courses: [ { type, title, author, note, url } ]
+}
+
+modulo {
+  id, title, level: "base" | "intermedio" | "avanzado"
+  hours, objectives[], lesson (HTML), keyPoints[], traps[]
+  resources: [ { type, title, author, note, url } ]
+  quiz:      [ { q, options[], answer (índice), explain } ]
+}</pre>
+
+<h3>5.2. Estado persistido (por navegador)</h3>
+<pre>{
+  version, theme: "light" | "dark" | "system",
+  settings: {
+    examDate, hoursPerWeek, studentName,
+    ai: { provider, baseUrl, apiKey, model, maxTokens, temperature }
+  },
+  topics:      { [moduleId]: { status, confidence, seenAt, notes } },
+  attempts:    { [moduleId]: [ { at, score, total, pct, seconds, answers[] } ] },
+  simulacros:  [ { id, at, config, score, total, pct, seconds,
+                   byDiscipline, review[] } ],
+  reminders:   [ { id, title, due, repeat, note, moduleId, done } ],
+  doubts:      [ { id, q, a, at, moduleId } ],
+  lastVisited: { [moduleId]: ISO }
+}</pre>
+
+<p>La lectura es tolerante a versiones anteriores: al cargar, el estado guardado se fusiona con los valores por defecto, de modo que un campo nuevo aparece sin invalidar los datos existentes. La propiedad <code>state</code> del almacén se implementa con carga perezosa, de forma que ningún método puede encontrarse con un estado nulo aunque se invoque antes del arranque.</p>
+
+<h3>5.3. Por qué dos registros de evaluaciones</h3>
+<p>Los <strong>intentos por módulo</strong> (<code>attempts</code>) y los <strong>simulacros</strong> (<code>simulacros</code>) están separados a propósito. Un intento por módulo evalúa el banco completo de ese módulo y alimenta su progreso. Un simulacro evalúa preguntas sueltas de muchos módulos en condiciones de examen. Mezclarlos inflaría el progreso de un módulo con una sola pregunta acertada, lo que convertiría el indicador en una ficción. Los simulacros sí alimentan la prioridad de repaso, con su propia ponderación.</p>
+</div>
+
+<!-- ================= 6 ================= -->
+<div class="section">
+<h2>6. Funcionalidades y lógica interna</h2>
+
+<h3>6.1. Panel</h3>
+<p>Resume el estado: progreso global, promedio de quizzes, horas pendientes, cuenta atrás, siguiente paso recomendado, prioridad de repaso, recordatorios próximos, último simulacro y progreso por disciplina. Si no hay fecha de prueba configurada, ofrece el formulario para fijarla en el propio panel.</p>
+
+<h3>6.2. Progreso</h3>
+<p>Cada módulo vale 100 puntos: 50 por marcar la lección como leída o dominada y 50 por aprobar su quiz con 70 % o más. El progreso global es la media de los 40 módulos. La elección del umbral y del reparto es una decisión de diseño explícita: leer sin evaluarse no demuestra dominio, y evaluarse sin haber leído no es estudio.</p>
+
+<h3>6.3. Ruta de estudio</h3>
+<p>Ordena los módulos por nivel (base → intermedio → avanzado) y muestra el plan estimado: horas pendientes, semanas disponibles y ritmo semanal necesario, con aviso cuando el ritmo declarado no alcanza.</p>
+
+<h3>6.4. Horario diario</h3>
+<p>Reparte el trabajo pendiente entre los días que quedan hasta la prueba. Los domingos se reservan para repaso y simulacro, sin contenido nuevo. Cada día se llena hasta el límite de horas del usuario; si un módulo no cabe entero, continúa al siguiente y se etiqueta como continuación. Cuando el temario se agota, los días restantes pasan a consolidación. El plan se recalcula en cada visita a partir de lo pendiente, lo que lo hace autocorrectivo: si un día no se cumple, los siguientes se reajustan solos.</p>
+
+<h3>6.5. Quiz por módulo</h3>
+<p>Presenta las preguntas del banco del módulo con las opciones mezcladas en cada intento. La mezcla obliga a remapear el índice de la respuesta correcta, lo que se hace en una única función compartida para que no existan dos implementaciones distintas. Corrige tras cada pregunta, explica el resultado y registra el intento al finalizar.</p>
+
+<h3>6.6. Simulacro</h3>
+<p>Examen que cruza las cinco disciplinas. Configurable en número de preguntas, tiempo límite y alcance. Por defecto prioriza los módulos débiles mediante muestreo ponderado. No revela respuestas hasta entregar, permite navegar libremente, marcar preguntas para revisar y borrar respuestas. Al entregar, registra el resultado y ofrece repetir solo las preguntas falladas.</p>
+
+<h3>6.7. Evaluaciones</h3>
+<p>Historial de quizzes y simulacros, promedio global, desglose por disciplina, módulos pendientes de evaluar y eliminación de intentos concretos.</p>
+
+<h3>6.8. Recordatorios</h3>
+<p>Fecha, hora, repetición (ninguna, diaria, semanal) y módulo relacionado. Los avisos del sistema se emiten mientras la página está abierta; las repeticiones generan la siguiente ocurrencia al marcarse como hechas.</p>
+
+<h3>6.9. Recomendaciones</h3>
+<p>Bibliografía y materiales audiovisuales por disciplina, con una nota sobre cuándo usar cada uno, más una rutina semanal calculada a partir de las horas declaradas.</p>
+
+<h3>6.10. Tutor IA</h3>
+<p>Chat que se conecta al proveedor que el usuario configure en Ajustes, con dos formatos de API: Anthropic (<code>/v1/messages</code>) y compatible con OpenAI (<code>/chat/completions</code>). El mensaje de sistema incluye el contexto del módulo seleccionado y el estado de progreso, para que las respuestas se ajusten al temario. Las respuestas se renderizan mediante un conversor de Markdown propio que escapa el HTML antes de interpretarlo.</p>
+
+<h3>6.11. Ajustes</h3>
+<p>Apariencia (claro, oscuro, automático), plan de estudio, configuración de IA con prueba de conexión, exportación e importación de datos y borrado completo.</p>
+
+<h3>6.12. Tema claro y oscuro</h3>
+<p>Disponible desde un botón en la barra superior, presente en todas las secciones, además de un selector de tres opciones en Ajustes. El modo automático sigue la preferencia del sistema operativo y reacciona si cambia mientras la aplicación está abierta. El tema se aplica mediante un atributo en el documento y variables CSS, sin recargar ni duplicar estilos.</p>
+</div>
+
+<!-- ================= 7 ================= -->
+<div class="section">
+<h2>7. Algoritmos destacados</h2>
+
+<h3>7.1. Prioridad de repaso</h3>
+<p>Cada módulo recibe una puntuación de debilidad; las más altas encabezan la lista de repaso.</p>
+<pre>puntuacion =
+    si nunca evaluado:          60 (40 si ya se leyó)
+    si reprobado (quiz &lt; 70):  130 - mejor_quiz
+    si aprobado flojo (&lt; 85):  100 - mejor_quiz
+    si dominado:                80 - mejor_quiz
+    si falla en simulacros
+       (≥2 preguntas y &lt; 60 %): + 50</pre>
+<p>El último término es el más informativo: mide el rendimiento en preguntas sueltas de muchos módulos y en condiciones de examen, que es lo más parecido a la prueba real.</p>
+
+<h3>7.2. Reparto del horario</h3>
+<pre>horas_por_dia = horas_semanales / 7
+pendientes    = modulos en orden recomendado, con horas restantes
+                (si ya se leyó y solo falta el quiz: 40 % de sus horas)
+
+para cada dia del calendario (hoy → fecha de la prueba):
+    si es domingo: tipo = repaso (sin contenido)
+    si no:
+        mientras queden pendientes y el dia no este lleno:
+            toma = min(horas_restantes_del_modulo, hueco_del_dia)
+            asignar(toma)
+            si el modulo se completa: avanzar al siguiente
+        si no se asigno nada: tipo = consolidar
+
+margen = dias_laborables * horas_por_dia - horas_pendientes</pre>
+<p>Si el margen es negativo, la vista lo declara explícitamente, enumera los módulos que quedan sin hueco y propone tres salidas ordenadas por preferencia. No oculta el problema ni lo reparte en un último día imposible.</p>
+
+<h3>7.3. Muestreo ponderado del simulacro</h3>
+<p>Se usa el método de Efraimidis-Spirakis: a cada pregunta se le asigna la clave <code>aleatorio^(1/peso)</code> y se seleccionan las claves mayores. Un peso mayor empuja la clave hacia 1, de modo que los módulos flojos aparecen antes sin excluir a los demás, y el orden sigue siendo impredecible.</p>
+<pre>clave(pregunta) = random() ^ (1 / peso_modulo)
+seleccion = las N claves mayores
+
+pesos: reprobado 4 · nunca evaluado 3 · aprobado flojo 2.5 · dominado 1
+       +2 si falla en simulacros</pre>
+<div class="callout warn">
+  <div class="ct">Detalle crítico</div>
+  <p>Dividir por el peso en lugar de elevar a su inversa invierte la prioridad. Ese error estuvo presente en la primera versión y lo detectó la prueba automatizada, no la revisión visual.</p>
+</div>
+
+<h3>7.4. Mezcla de opciones con remapeo</h3>
+<pre>opciones = barajar(opciones_originales)
+indice_correcto = posicion de la opcion que era correcta tras barajar</pre>
+<p>Barajar sin remapear el índice haría que el quiz diera por buena la opción equivocada. Por eso la función está en un único lugar y la usan tanto el quiz como el simulacro.</p>
+
+<h3>7.5. Renderizado seguro de Markdown</h3>
+<p>Antes de interpretar el Markdown se escapan los caracteres especiales de HTML. Después se aplican las transformaciones (negritas, código, listas, bloques) y, por último, se reinsertan los bloques de código previamente extraídos. Así una respuesta del modelo no puede inyectar HTML ni scripts en la página.</p>
+</div>
+
+<!-- ================= 8 ================= -->
+<div class="section">
+<h2>8. Verificación y control de calidad</h2>
+
+<h3>8.1. Validación del contenido</h3>
+<p>Herramienta ejecutable con <code>node tools/validate.js</code>. Comprueba, para las 40 lecciones y 220 preguntas:</p>
+<ul>
+  <li>Identificadores de disciplina y módulo únicos.</li>
+  <li>Que el índice de la respuesta correcta exista y esté dentro del rango de opciones.</li>
+  <li>Que no haya opciones vacías ni duplicadas.</li>
+  <li>Que las etiquetas HTML de cada lección estén balanceadas.</li>
+  <li>Que cada módulo tenga nivel válido, horas positivas, objetivos, puntos clave, errores frecuentes y recursos.</li>
+  <li>Que las URLs citadas sean absolutas y bien formadas.</li>
+</ul>
+<p>Salida actual: 5 disciplinas, 40 módulos, 220 preguntas, 178 recursos, 210 horas. Sin errores.</p>
+
+<h3>8.2. Autoprueba en navegador real</h3>
+<p>La página <code>tools/selftest.html</code> ejecuta 169 comprobaciones dentro de un navegador y muestra el resultado en pantalla. Se agrupan en cuatro clases:</p>
+<table>
+  <tr><th>Clase</th><th>Qué comprueba</th><th>Ejemplos</th></tr>
+  <tr><td>Lógica</td><td>Cálculos y reglas del dominio</td><td>Progreso 0/50/100; corrección de quizzes; reparto del horario; prioridad de repaso; estadísticas de simulacro.</td></tr>
+  <tr><td>Renderizado</td><td>Que cada vista produzca contenido válido</td><td>Las once vistas se generan sin excepciones y con longitud razonable.</td></tr>
+  <tr><td>Interacción</td><td>Comportamiento real ante clics y cambios</td><td>Navegación, responder un quiz, configurar y entregar un simulacro, añadir un recordatorio, guardar notas, cambiar de tema.</td></tr>
+  <tr><td>Seguridad</td><td>Neutralización de contenido</td><td>El renderizador de Markdown escapa HTML inyectado.</td></tr>
+</table>
+
+<h3>8.3. Verificación visual</h3>
+<p>Las vistas principales se capturaron con el navegador en modo headless, en tema claro y oscuro, en escritorio y a 390 px de ancho. Las capturas se conservan en <code>tools/screens/</code>. La verificación visual detectó problemas de composición que las pruebas lógicas no podían ver, como un indicador de progreso apretado contra el borde en móvil.</p>
+
+<h3>8.4. Una limitación del método, dicha claramente</h3>
+<p>El navegador headless no captura correctamente por debajo de unos 500 px de ancho de ventana, lo que produjo una falsa alarma de desbordamiento horizontal en móvil. Se resolvió midiendo el ancho real del documento dentro de un iframe de 390 px: el resultado fue que el diseño no desbordaba. La lección es que una herramienta de medición también puede mentir, y que conviene comprobarlo con un segundo método antes de «arreglar» algo que no está roto.</p>
+</div>
+
+<!-- ================= 9 ================= -->
+<div class="section">
+<h2>9. Defectos encontrados y corregidos</h2>
+
+<p>Esta sección documenta los defectos reales detectados durante la construcción. Se incluyen porque explican por qué la verificación automatizada no fue un trámite.</p>
+
+<table>
+  <tr><th>#</th><th>Defecto</th><th>Cómo se detectó</th><th>Corrección</th></tr>
+  <tr><td>1</td><td>El menú lateral completo no respondía: los enlaces tenían ruta pero ninguna acción asociada.</td><td>Prueba de clic real sobre el menú.</td><td>El manejador de eventos ahora atiende también elementos con solo <code>data-route</code>.</td></tr>
+  <tr><td>2</td><td>La vista de disciplina lanzaba excepción y quedaba en blanco.</td><td>Prueba de renderizado de todas las vistas.</td><td>Se llamaba <code>push</code> sobre una cadena en lugar de un array.</td></tr>
+  <tr><td>3</td><td>Uso del almacén antes del arranque producía error de estado nulo.</td><td>Autoprueba ejecutada antes de que arrancara la aplicación.</td><td>Propiedad de estado con carga perezosa.</td></tr>
+  <tr><td>4</td><td>La ponderación del simulacro priorizaba los módulos fuertes en lugar de los débiles.</td><td>Prueba con conjunto de control de pesos conocidos.</td><td>Se sustituyó la división por la potencia inversa.</td></tr>
+  <tr><td>5</td><td>Marcar para revisar la pregunta actual no mostraba ningún cambio visual.</td><td>Prueba de interfaz sobre el navegador de preguntas.</td><td>Indicador independiente del estado «actual», con mayor especificidad CSS.</td></tr>
+  <tr><td>6</td><td>La vista de horario no renderizaba por un <code>push</code> sobre cadena.</td><td>Se añadió horario a la lista de vistas que se renderizan en la autoprueba.</td><td>Inicialización correcta como array.</td></tr>
+  <tr><td>7</td><td>La agrupación semanal del horario llamaba <code>getDay()</code> sobre el objeto día en lugar de sobre su fecha.</td><td>La misma prueba de renderizado.</td><td>Acceso a <code>d.date.getDay()</code>.</td></tr>
+  <tr><td>8</td><td>La fecha de la prueba se fijó por defecto en marzo de 2026, un año ya pasado.</td><td>Comprobación del texto de cuenta atrás con perfil de navegador limpio.</td><td>Se corrigió a 2027 y se verificó que la cuenta atrás mostrara 87 días.</td></tr>
+  <tr><td>9</td><td>Una prueba fallaba por construir la fecha en UTC en lugar de en hora local.</td><td>Ejecución de la autoprueba.</td><td>Se corrigió la prueba: el fallo era de la expectativa, no del código.</td></tr>
+  <tr><td>10</td><td>La página de pruebas tenía copias desincronizadas de los scripts y del menú.</td><td>Las pruebas del simulacro no encontraban el módulo cargado.</td><td>Se alinearon ambas listas y se añadieron las vistas nuevas a la comprobación de renderizado.</td></tr>
+</table>
+
+<div class="callout">
+  <div class="ct">Lectura de esta tabla</div>
+  <p>Ocho de los diez defectos no se habrían visto revisando el código: exigían ejecutarlo y simular la interacción. Dos eran errores en las propias pruebas, y se corrigen corrigiendo la prueba. Esa distinción —defecto del producto frente a defecto de la verificación— es la parte más útil de la tabla.</p>
+</div>
+</div>
+
+<!-- ================= 10 ================= -->
+<div class="section">
+<h2>10. Decisiones y compromisos</h2>
+
+<table>
+  <tr><th>Decisión</th><th>Por qué</th><th>Qué se pierde</th></tr>
+  <tr><td>Sin servidor</td><td>Privacidad total, funciona sin conexión, cero coste de operación.</td><td>Sincronización entre dispositivos; el progreso hay que exportarlo.</td></tr>
+  <tr><td>Sin frameworks</td><td>Sin proceso de compilación, código auditable, sin dependencias que actualizar.</td><td>Reactividad implícita; cada cambio de estado exige un re-render explícito.</td></tr>
+  <tr><td>Temario como datos</td><td>Se puede validar, contar y ampliar sin tocar la lógica.</td><td>Los datos no se pueden editar desde la interfaz.</td></tr>
+  <tr><td>Dos registros de evaluación</td><td>Evita inflar el progreso de un módulo con una sola pregunta.</td><td>Hay que consultar dos historiales.</td></tr>
+  <tr><td>Recordatorios en primer plano</td><td>Sin servicio en segundo plano no hay forma fiable de avisar con la pestaña cerrada.</td><td>No suenan con el navegador cerrado.</td></tr>
+  <tr><td>IA configurable, no embebida</td><td>No se distribuyen claves ni se impone un proveedor.</td><td>Requiere que el usuario configure un endpoint y una clave.</td></tr>
+  <tr><td>Contenido de elaboración propia</td><td>Cubre el perfil de egreso de forma coherente y verificable.</td><td>No es el temario oficial; debe contrastarse con la bibliografía citada.</td></tr>
+</table>
+
+<h3>El compromiso de tiempo, cuantificado</h3>
+<p>Con una prueba a 87 días y 3 horas diarias, hay 261 horas disponibles. El temario estima 210 horas, lo que exige dedicar el 80 % del tiempo a contenido nuevo y deja poco margen para el repaso. La aplicación no esconde esta tensión: el horario muestra el margen, avisa cuando es negativo y propone alternativas. Si la fecha fuera a finales de marzo, la disponibilidad subiría a unas 351 horas y el margen sería holgado.</p>
+</div>
+
+<!-- ================= 11 ================= -->
+<div class="section">
+<h2>11. Limitaciones conocidas</h2>
+
+<ul>
+  <li><strong>Recordatorios solo en primer plano.</strong> Los avisos del navegador se emiten mientras la página está abierta. No hay notificaciones con el navegador cerrado; la lista y los vencimientos sí se conservan.</li>
+  <li><strong>Progreso local a un navegador.</strong> Borrar los datos de navegación elimina el progreso. La exportación a JSON es el mecanismo de copia y de transporte.</li>
+  <li><strong>El tutor depende de un tercero.</strong> Si el proveedor configurado no permite peticiones desde el navegador (política CORS), el chat no funcionará aunque el resto de la aplicación sí. La prueba de conexión indica el error exacto.</li>
+  <li><strong>Contenido no oficial.</strong> El temario se derivó del perfil de egreso declarado; no sustituye al programa detallado de la institución.</li>
+  <li><strong>Sin accesibilidad auditada formalmente.</strong> Se usan elementos semánticos, foco visible y contraste suficiente, pero no se ha ejecutado una auditoría con lector de pantalla ni una certificación WCAG.</li>
+  <li><strong>Formatos de fecha asumidos.</strong> Se usa el formato local del navegador; los cálculos de días se hacen en hora local para evitar desfases.</li>
+</ul>
+</div>
+
+<!-- ================= 12 ================= -->
+<div class="section">
+<h2>12. Mantenimiento y extensión</h2>
+
+<h3>Añadir un módulo</h3>
+<p>Basta con añadir un objeto al array <code>modules</code> del archivo de su disciplina, en <code>data/disciplinas/</code>, y ejecutar el validador. No hay que tocar la aplicación.</p>
+<pre>{
+  id: "arq-m9", title: "…", level: "avanzado", hours: 5,
+  objectives: ["…"], lesson: `&lt;h4&gt;…&lt;/h4&gt;&lt;p&gt;…&lt;/p&gt;`,
+  keyPoints: ["…"], traps: ["…"],
+  resources: [{ type: "libro", title: "…", author: "…", note: "…", url: "" }],
+  quiz: [{ q: "…", options: ["a","b","c","d"], answer: 0, explain: "…" }]
+}</pre>
+<p>Después: <code>node tools/validate.js</code> para comprobar la integridad y abrir <code>tools/selftest.html</code> para confirmar que no se rompió nada.</p>
+
+<h3>Cambiar el plan</h3>
+<p>La fecha de la prueba y las horas semanales se modifican en Ajustes. El horario, la ruta y el panel se recalculan solos.</p>
+
+<h3>Ampliar la aplicación</h3>
+<p>Una vista nueva requiere: una función en <code>Views</code>, una entrada en el enrutador y un elemento en el menú. Una acción nueva requiere una rama en el manejador y un atributo <code>data-action</code> en el elemento. El patrón es deliberadamente mecánico para que sea predecible.</p>
+
+<h3>Verificación tras cualquier cambio</h3>
+<pre>node tools/validate.js          # integridad del contenido
+node --check js/*.js            # sintaxis
+# abrir tools/selftest.html      # 169 comprobaciones en navegador</pre>
+</div>
+
+<!-- ================= 13 ================= -->
+<div class="section">
+<h2>13. Métricas finales</h2>
+
+<table>
+  <tr><th>Métrica</th><th>Valor</th></tr>
+  <tr><td>Disciplinas</td><td>5</td></tr>
+  <tr><td>Módulos</td><td>40 (8 por disciplina)</td></tr>
+  <tr><td>Preguntas de evaluación</td><td>220</td></tr>
+  <tr><td>Palabras de teoría</td><td>≈ 28 700</td></tr>
+  <tr><td>Horas de contenido estimadas</td><td>210</td></tr>
+  <tr><td>Recursos bibliográficos citados</td><td>178</td></tr>
+  <tr><td>Comprobaciones automáticas</td><td>169, todas superadas</td></tr>
+  <tr><td>Vistas de la aplicación</td><td>11</td></tr>
+  <tr><td>Archivos JavaScript</td><td>9</td></tr>
+  <tr><td>Dependencias de terceros</td><td>0</td></tr>
+  <tr><td>Tamaño del proyecto</td><td>&lt; 1 MB</td></tr>
+  <tr><td>Requisitos de instalación</td><td>Ninguno</td></tr>
+</table>
+
+<h3>Estado de la entrega</h3>
+<div class="callout ok">
+  <div class="ct">Verificado</div>
+  <p>Contenido íntegro, sintaxis correcta en todos los archivos, 169 comprobaciones superadas en navegador real, renderizado comprobado en tema claro y oscuro, escritorio y móvil.</p>
+</div>
+
+<h3>Sobre este documento</h3>
+<p>El reporte se redactó como HTML imprimible y se convirtió a PDF con el motor de impresión del navegador, sin herramientas ofimáticas. La fuente está en <code>tools/reporte.html</code>, de modo que puede actualizarse y volver a exportarse cuando el proyecto cambie.</p>
+
+<div class="foot">
+  Reporte técnico · Panel de estudio para la prueba de conocimientos · Maestría en Ciencias e Ingeniería de la Computación · 4 de diciembre de 2026
+</div>
+</div>
+
+</body>
+</html>

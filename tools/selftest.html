@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Autoprueba</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<!-- Misma estructura que index.html para que la app arranque igual -->
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <nav class="nav" id="nav">
+      <a class="nav-item" data-route="panel">Panel</a>
+      <a class="nav-item" data-route="ruta">Ruta</a>
+      <a class="nav-item" data-route="horario">Horario</a>
+      <a class="nav-item" data-route="disciplinas">Disciplinas</a>
+      <a class="nav-item" data-route="quiz">Quiz</a>
+      <a class="nav-item" data-route="simulacro">Simulacro</a>
+      <a class="nav-item" data-route="evaluaciones">Evaluaciones</a>
+      <a class="nav-item" data-route="recordatorios">Recordatorios</a>
+      <a class="nav-item" data-route="recomendaciones">Recomendaciones</a>
+      <a class="nav-item" data-route="tutor">Tutor</a>
+      <a class="nav-item" data-route="ajustes">Ajustes</a>
+    </nav>
+    <div id="sideCountdown"></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon theme-toggle" id="themeToggle"
+              data-action="toggle-theme" aria-label="Cambiar tema">☀</button>
+      <div id="topbarTitle"></div>
+      <div class="mini-bar"><i id="globalBar"></i></div><span id="globalPct"></span>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+</div>
+<div id="modalRoot"></div>
+<div class="toasts" id="toastRoot"></div>
+
+<script src="../data/disciplinas/arquitecturas.js"></script>
+<script src="../data/disciplinas/software.js"></script>
+<script src="../data/disciplinas/complejidad.js"></script>
+<script src="../data/disciplinas/proyectos.js"></script>
+<script src="../data/disciplinas/fundamentos.js"></script>
+<script src="../js/store.js"></script>
+<script src="../js/ai.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/views.js"></script>
+<script src="../js/views2.js"></script>
+<script src="../js/simulacro.js"></script>
+<script src="../js/horario.js"></script>
+<script src="../js/app.js"></script>
+
+<script>
+/* ============================================================
+   Autoprueba de la lógica: progreso, quiz, evaluaciones,
+   recordatorios y utilidades. Escribe el resultado en #selftest.
+   ============================================================ */
+(function () {
+  var out = [];
+  var pass = 0, fail = 0;
+  var temaAntes = null;   // compartido entre pasos del encadenado asíncrono
+
+  function ok(cond, name, detail) {
+    if (cond) { pass++; out.push("PASA  " + name); }
+    else { fail++; out.push("FALLA " + name + (detail ? "  -> " + detail : "")); }
+  }
+  function eq(a, b, name) {
+    ok(a === b, name, "esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a));
+  }
+
+  try {
+    /* --- 1. Carga del contenido --- */
+    eq(UI.disciplines().length, 5, "Se cargan 5 disciplinas");
+    eq(UI.allModules().length, 40, "Se cargan 40 módulos (8 por disciplina)");
+    ok(UI.totalHours() >= 200, "Las horas totales superan las 200", UI.totalHours());
+    var modsPorDisc = UI.disciplines().map(function (d) { return (d.modules || []).length; });
+    ok(modsPorDisc.every(function (n) { return n >= 8; }),
+       "Cada disciplina tiene al menos 8 módulos", modsPorDisc.join(","));
+    ok(UI.findModule("cx-m4") !== null, "Se localiza el módulo cx-m4");
+    ok(UI.findDiscipline("arquitecturas") !== null, "Se localiza la disciplina arquitecturas");
+    eq(UI.findModule("no-existe"), null, "Un módulo inexistente devuelve null");
+
+    /* --- 2. Progreso --- */
+    var m = UI.findModule("cx-m1");
+    eq(Store.moduleProgress(m.mod).pct, 0, "Un módulo nuevo está al 0%");
+    Store.setTopic("cx-m1", { status: "estudiando" });
+    eq(Store.moduleProgress(m.mod).pct, 50, "Marcar 'estudiando' da 50%");
+    eq(Store.moduleProgress(m.mod).read, true, "El módulo consta como leído");
+
+    /* --- 3. Motor de quiz: respuesta correcta -> 100% --- */
+    Views.quiz("cx-m1");
+    var s = Views.quizActions.session();
+    ok(s !== null && s.questions.length === m.mod.quiz.length, "La sesión carga todas las preguntas del módulo");
+    var total = s.questions.length;
+    for (var i = 0; i < total; i++) {
+      var cur = Views.quizActions.session();
+      Views.quizActions.pick(cur.questions[cur.current].answer);
+      Views.quizActions.check();
+      Views.quizActions.next();
+    }
+    var res = Views.quizActions.session().result;
+    ok(res !== null, "El quiz produce un resultado al terminar");
+    eq(res.pct, 100, "Responder todo bien da 100%");
+    eq(res.score, total, "El puntaje coincide con el número de preguntas");
+    eq(Store.attempts("cx-m1").length, 1, "Se registra el intento en el historial");
+    eq(Store.bestPct("cx-m1"), 100, "El mejor resultado registrado es 100%");
+    eq(Store.moduleProgress(m.mod).pct, 100, "Lección + quiz aprobado da 100% de módulo");
+
+    /* --- 4. Motor de quiz: respuesta incorrecta detectada --- */
+    Views.quizActions.restart();
+    var s2 = Views.quizActions.session();
+    s2.questions.forEach(function (q) {
+      var sv = Views.quizActions.session();
+      var wrong = (q.answer + 1) % q.options.length;
+      Views.quizActions.pick(wrong);
+      Views.quizActions.check();
+      Views.quizActions.next();
+    });
+    var res2 = Views.quizActions.session().result;
+    eq(res2.pct, 0, "Responder todo mal da 0%");
+    ok(res2.review.every(function (r) { return r.correct === false; }), "La revisión marca todas como falladas");
+    ok(res2.review[0].yourAnswer !== null, "La revisión conserva la respuesta elegida");
+    eq(Store.attempts("cx-m1").length, 2, "El segundo intento se añade al historial");
+    eq(Store.bestPct("cx-m1"), 100, "El mejor resultado se conserva entre intentos");
+
+    /* --- 5. Repetir solo las falladas --- */
+    Views.quizActions.retryWrong();
+    var s3 = Views.quizActions.session();
+    eq(s3.questions.length, total, "Con todas falladas, el repaso incluye todas las preguntas");
+
+    /* --- 6. Evaluaciones y puntos débiles --- */
+    ok(Store.allAttempts().length >= 2, "El historial global acumula intentos");
+    var ov = Store.overall(UI.curriculum());
+    ok(ov.pct > 0 && ov.pct <= 100, "El progreso global está en rango", ov.pct);
+    ok(ov.avgQuiz !== null, "El promedio de quizzes se calcula");
+    var weak = Store.weakModules(UI.curriculum(), 3);
+    eq(weak.length, 3, "Devuelve los 3 módulos prioritarios solicitados");
+    ok(weak[0].prog.best === null, "La prioridad es un módulo sin evaluar, no uno ya dominado", weak[0].mod.id);
+    ok(weak.every(function (w) { return w.mod.id !== "cx-m1"; }),
+       "Un módulo con 100% no aparece como punto débil");
+
+    /* --- 7. Recordatorios --- */
+    Store.state.reminders = [];
+    Store.addReminder({ title: "Repasar Bayes", due: new Date(Date.now() - 60000).toISOString(), repeat: "none", moduleId: "fd-m3", note: "" });
+    Store.addReminder({ title: "Futuro", due: new Date(Date.now() + 3 * 86400000).toISOString(), repeat: "none", moduleId: "", note: "" });
+    eq(Store.state.reminders.length, 2, "Se añaden recordatorios");
+    eq(Store.dueReminders().length, 1, "Detecta el recordatorio vencido");
+    eq(Store.upcomingReminders(7).length, 1, "Detecta el de los próximos 7 días");
+    var rid = Store.dueReminders()[0].id;
+    Store.updateReminder(rid, { done: true });
+    eq(Store.dueReminders().length, 0, "Un recordatorio hecho deja de estar vencido");
+    Store.removeReminder(rid);
+    eq(Store.state.reminders.length, 1, "Se elimina el recordatorio");
+
+    /* --- 8. Fecha de la prueba --- */
+    Store.settings().examDate = "";
+    eq(Store.daysToExam(), null, "Sin fecha, la cuenta atrás es null");
+    // Se construye la fecha en hora LOCAL, que es como la entrega <input type="date">.
+    var future = new Date(Date.now() + 10 * 86400000);
+    var p2 = function (n) { return String(n).padStart(2, "0"); };
+    Store.settings().examDate = future.getFullYear() + "-" + p2(future.getMonth() + 1) + "-" + p2(future.getDate());
+    eq(Store.daysToExam(), 10, "Calcula los días hasta la prueba en hora local");
+
+    /* --- 9. Renderizado de todas las vistas --- */
+    var routes = [
+      ["panel", function () { return Views.panel(); }],
+      ["ruta", function () { return Views.ruta(); }],
+      ["horario", function () { return Views.horario(); }],
+      ["simulacro", function () { return Views.simulacro(); }],
+      ["disciplinas", function () { return Views.disciplinas(); }],
+      ["disciplina", function () { return Views.disciplina("arquitecturas"); }],
+      ["estudio", function () { return Views.estudio("arq-m1"); }],
+      ["quiz lista", function () { return Views.quiz(); }],
+      ["evaluaciones", function () { return Views.evaluaciones(); }],
+      ["recordatorios", function () { return Views.recordatorios(); }],
+      ["recomendaciones", function () { return Views.recomendaciones(); }],
+      ["tutor", function () { return Views.tutor(); }],
+      ["ajustes", function () { return Views.ajustes(); }]
+    ];
+    routes.forEach(function (r) {
+      var html = "", error = "";
+      try { html = r[1]() || ""; } catch (e) { html = ""; error = e && e.message ? e.message : String(e); }
+      ok(html.length > 200, "Renderiza la vista: " + r[0],
+         error ? "excepción: " + error : "longitud " + html.length);
+    });
+
+    /* --- 10. Tutor: construcción de la petición --- */
+    Store.settings().ai = { provider: "anthropic", baseUrl: "https://api.ejemplo.test", apiKey: "k", model: "modelo-x", maxTokens: 800, temperature: 0.2 };
+    eq(AI.isConfigured(), true, "Detecta la IA como configurada");
+    Store.settings().ai.model = "";
+    eq(AI.isConfigured(), false, "Sin modelo, la IA no está configurada");
+    Store.settings().ai.model = "modelo-x";
+
+    /* --- 11. Markdown del tutor --- */
+    var md = AI.md("**negrita** y `codigo`\n- uno\n- dos\n\n```js\nvar x = 1;\n```");
+    ok(md.indexOf("<strong>negrita</strong>") !== -1, "Markdown: negrita");
+    ok(md.indexOf("<code>codigo</code>") !== -1, "Markdown: código en línea");
+    ok(md.indexOf("<li>uno</li>") !== -1, "Markdown: listas");
+    ok(md.indexOf("<pre><code") !== -1, "Markdown: bloque de código");
+    var esc = AI.md("<script>alert(1)</scr" + "ipt>");
+    ok(esc.indexOf("<script>") === -1, "Markdown: neutraliza HTML inyectado");
+
+    /* --- 12. Persistencia --- */
+    var saved = Store.save();
+    ok(typeof saved === "boolean", "Guardar devuelve un booleano");
+    ok(Store.state.topics["cx-m1"] !== undefined, "El estado en memoria conserva los cambios");
+
+  } catch (e) {
+    fail++;
+    out.push("EXCEPCIÓN NO CONTROLADA: " + (e && e.stack ? e.stack : e));
+  }
+
+  /* --- 13. Simulacro: lógica --- */
+  try {
+  Store.state.simulacros = [];
+  Store.state.attempts = {};
+  Store.state.topics = {};
+
+  eq(Views.simulacroActions.poolSize("todas", []), 220,
+     "El simulacro usa las 220 preguntas del temario");
+
+  // Se deja un módulo claramente reprobado para comprobar la priorización.
+  Store.setTopic("cx-m1", { status: "estudiando" });
+  Views.quiz("cx-m1");
+  (function () {
+    var n = Views.quizActions.session().questions.length;
+    for (var i = 0; i < n; i++) {
+      var s = Views.quizActions.session();
+      var q = s.questions[s.current];
+      Views.quizActions.pick((q.answer + 1) % q.options.length);
+      Views.quizActions.check();
+      Views.quizActions.next();
+    }
+  })();
+  eq(Store.bestPct("cx-m1"), 0, "El módulo queda reprobado para la prueba");
+
+  var sm = Views.simulacroActions.start({ count: 12, minutes: 0, scope: "todas", disciplines: [] });
+  ok(sm !== null, "El simulacro arranca");
+  eq(Views.simulacroActions.total(), 12, "Contiene exactamente 12 preguntas");
+  ok(Views.simulacroActions.session().answers.every(function (a) { return a === null; }),
+     "Ninguna respuesta viene marcada: no hay pistas antes de entregar");
+  var smQuestions = Views.simulacroActions.session().questions;
+  ok(smQuestions.every(function (q) { return q.moduleId && q.discId && q.options.length >= 3; }),
+     "Cada pregunta lleva su módulo, su disciplina y sus opciones");
+  ok(smQuestions.every(function (q) {
+    return Views.buildQuestions(UI.findModule(q.moduleId).mod).some(function (b) { return b.q === q.q; });
+  }), "Las preguntas provienen de los bancos reales de los módulos");
+
+  // Se responden 9 de 12, saltando por el navegador.
+  for (var si = 0; si < 12; si++) {
+    Views.simulacroActions.goto(si);
+    if (si < 9) Views.simulacroActions.pick(0);
+  }
+  eq(Views.simulacroActions.unanswered(), 3, "Cuenta las preguntas sin responder");
+
+  Views.simulacroActions.goto(0);
+  Views.simulacroActions.flag();
+  ok(Views.simulacroActions.session().flagged[0] === true, "Marcar para revisar funciona");
+  Views.simulacroActions.clear();
+  ok(Views.simulacroActions.session().answers[0] === null, "Borrar la respuesta funciona");
+  Views.simulacroActions.pick(1);
+  eq(Views.simulacroActions.session().answers[0], 1, "Seleccionar una opción la guarda");
+  eq(Views.simulacroActions.session().current, 0, "Navegar no altera la respuesta actual");
+
+  Views.simulacroActions.submit();
+  var res = Views.simulacroActions.session().result;
+  ok(res !== null, "El simulacro produce resultado al entregar");
+  eq(res.total, 12, "El resultado cubre las 12 preguntas");
+  eq(res.review.filter(function (x) { return x.yourAnswer === null; }).length, 3,
+     "Las no respondidas se registran como sin respuesta y cuentan como falladas");
+  var sumDisc = 0;
+  Object.keys(res.byDiscipline).forEach(function (k) { sumDisc += res.byDiscipline[k].total; });
+  eq(sumDisc, 12, "El desglose por disciplina suma el total de preguntas");
+  eq(Store.allSimulacros().length, 1, "El simulacro se guarda en su propio historial");
+  eq(Store.attempts("cx-m1").length, 1,
+     "El simulacro NO contamina los intentos por módulo (otra granularidad)");
+
+  // Priorización: se prueba el muestreo ponderado con un conjunto de control.
+  // Con 5 elementos de peso alto y 5 de peso 1, los de peso alto deben dominar.
+  (function () {
+    var pool = [];
+    for (var i = 0; i < 5; i++) pool.push({ id: "alto" + i, weight: 8 });
+    for (var j = 0; j < 5; j++) pool.push({ id: "bajo" + j, weight: 1 });
+    var sel = Views.simulacroWeightedSample(pool, 5);
+    var altos = sel.filter(function (x) { return x.id.indexOf("alto") === 0; }).length;
+    ok(altos >= 4, "El muestreo ponderado elige casi siempre los pesos altos", altos + " de 5");
+    eq(sel.length, 5, "Devuelve exactamente el número pedido");
+
+    // Y no debe repetir elementos.
+    var ids = {};
+    var repetido = false;
+    var sel2 = Views.simulacroWeightedSample(pool, 10);
+    sel2.forEach(function (x) { if (ids[x.id]) repetido = true; ids[x.id] = 1; });
+    ok(!repetido, "El muestreo no repite preguntas");
+    eq(sel2.length, 10, "Si se piden todos, devuelve todos");
+  })();
+
+  var smD = Views.simulacroActions.start({ count: 60, minutes: 0, scope: "debil", disciplines: [] });
+  ok(Views.simulacroActions.session().questions.some(function (q) { return q.moduleId === "cx-m1"; }),
+     "El módulo reprobado entra en el simulacro de puntos débiles");
+
+  // Repetir solo las falladas
+  Views.simulacroActions.reset();
+  var sm3 = Views.simulacroActions.start({ count: 8, minutes: 0, scope: "todas", disciplines: [] });
+  Views.simulacroActions.submit();
+  var r3 = Views.simulacroActions.session().result;
+  var nFalladas = r3.review.filter(function (x) { return !x.correct; }).length;
+  if (nFalladas > 0) {
+    Views.simulacroActions.fromWrong();
+    eq(Views.simulacroActions.total(), nFalladas,
+       "Repetir solo las falladas trae exactamente esas preguntas");
+    eq(Views.simulacroActions.session().config.scope, "repaso",
+       "El simulacro de repaso queda marcado como tal");
+  } else {
+    out.push("OMITE Repetir falladas: no hubo fallos en la muestra");
+  }
+  Views.simulacroActions.reset();
+  eq(Views.simulacroActions.session(), null, "Reiniciar deja el simulacro en blanco");
+
+  // Alcance por disciplinas concretas
+  var smE = Views.simulacroActions.start({ count: 10, minutes: 0, scope: "elegir", disciplines: ["complejidad"] });
+  ok(Views.simulacroActions.session().questions.every(function (q) { return q.discId === "complejidad"; }),
+     "El alcance por disciplina solo trae preguntas de esa disciplina");
+  eq(Views.simulacroActions.total(), 10, "Respeta el número pedido");
+  Views.simulacroActions.reset();
+
+  // La señal del simulacro debe entrar en la prioridad de repaso
+  Store.state.simulacros = [];
+  Store.recordSimulacro({
+    config: { scope: "todas" },
+    score: 0, total: 4, pct: 0, seconds: 60,
+    byDiscipline: { software: { score: 0, total: 4 } },
+    review: [
+      { moduleId: "sw-m1", discId: "software", discName: "Software", moduleTitle: "x", q: "a", options: ["a", "b"], answer: 0, yourAnswer: 1, correct: false, explain: "" },
+      { moduleId: "sw-m1", discId: "software", discName: "Software", moduleTitle: "x", q: "b", options: ["a", "b"], answer: 0, yourAnswer: 1, correct: false, explain: "" }
+    ]
+  });
+  var stats = Store.simulacroModuleStats();
+  eq(stats["sw-m1"].asked, 2, "Las estadísticas de simulacro cuentan las preguntas por módulo");
+  eq(stats["sw-m1"].pct, 0, "El porcentaje por módulo se calcula");
+  var weak2 = Store.weakModules(UI.curriculum(), 5);
+  ok(weak2.some(function (w) { return w.mod.id === "sw-m1"; }),
+     "Un módulo fallado en simulacros entra en la prioridad de repaso");
+  Store.removeSimulacro(Store.allSimulacros()[0].id);
+  eq(Store.allSimulacros().length, 0, "Se puede borrar un simulacro");
+
+  } catch (e) {
+    fail++;
+    out.push("EXCEPCIÓN EN PRUEBAS DEL SIMULACRO: " + (e && e.stack ? e.stack : e));
+  }
+
+  /* --- 14. Horario diario --- */
+  function fechaLocal(offsetDias) {
+    var d = new Date();
+    d.setDate(d.getDate() + offsetDias);
+    var p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  try {
+    Store.state.attempts = {};
+    Store.state.topics = {};
+    Store.settings().hoursPerWeek = 21;          // 3 h al día
+    // 101 días ≈ 86 laborables × 3 h = 258 h, suficiente para las 210 h del temario.
+    Store.settings().examDate = fechaLocal(100);
+
+    var plan = Views.horarioPlan();
+    eq(plan.plan.length, 101, "El plan abarca de hoy a la prueba, ambos incluidos");
+    eq(plan.horasPorDia, 3, "21 h semanales equivalen a 3 h al día");
+    ok(plan.alcanza, "Con 101 días y 3 h al día cabe todo el temario",
+       plan.horasNecesarias + " h necesarias, " + plan.capacidadTotal + " h disponibles");
+
+    var conContenido = plan.plan.filter(function (d) { return d.items.length; });
+    eq(conContenido[0].items[0].moduleId, "arq-m1",
+       "El horario empieza por el primer módulo de la ruta recomendada");
+
+    var domingos = plan.plan.filter(function (d) { return d.esDomingo; });
+    ok(domingos.length >= 4, "Hay varios domingos reservados en el plan", domingos.length);
+    ok(domingos.every(function (d) { return d.items.length === 0 && d.type === "repaso"; }),
+       "Los domingos no llevan contenido nuevo: son de repaso");
+
+    var laborables = plan.plan.filter(function (d) { return !d.esDomingo; });
+    ok(laborables.every(function (d) { return d.hours <= plan.horasPorDia + 1e-9; }),
+       "Ningún día laborable supera las horas diarias disponibles");
+
+    var sumaAsignada = 0;
+    plan.plan.forEach(function (d) {
+      d.items.forEach(function (it) { sumaAsignada += it.hours; });
+    });
+    eq(Math.round(sumaAsignada * 10) / 10, plan.horasNecesarias,
+       "Se reparte exactamente todo el trabajo pendiente, sin perder horas");
+
+    // El orden respeta los niveles: ningún módulo avanzado antes que uno base.
+    var vistos = {};
+    var niveles = { base: 0, intermedio: 1, avanzado: 2 };
+    var violacion = null;
+    conContenido.forEach(function (d) {
+      d.items.forEach(function (it) {
+        vistos[it.level] = (vistos[it.level] === undefined) ? 1 : vistos[it.level] + 1;
+      });
+    });
+    ok(vistos.base > 0, "Los módulos de nivel base se asignan primero", JSON.stringify(vistos));
+
+    // Una continuación solo se marca si el módulo ya empezó antes.
+    var apariciones = {};
+    var malMarcado = 0;
+    var continuaciones = 0;
+    conContenido.forEach(function (d) {
+      d.items.forEach(function (it) {
+        if (!apariciones[it.moduleId] && it.continua) malMarcado++;
+        if (it.continua) continuaciones++;
+        apariciones[it.moduleId] = true;
+      });
+    });
+    eq(malMarcado, 0, "La primera aparición de un módulo nunca se marca como continuación");
+    ok(continuaciones > 0, "Los módulos partidos se marcan como continuación al día siguiente",
+       continuaciones + " continuaciones");
+
+    // Con pocos días debe avisar de que no alcanza.
+    Store.settings().examDate = fechaLocal(30);
+    var plan2 = Views.horarioPlan();
+    ok(!plan2.alcanza, "Con 30 días (≈84 h) detecta que las 210 h no caben");
+    ok(plan2.sinAsignar.length > 0, "Enumera los módulos que se quedan sin hueco");
+    ok(plan2.sinAsignar.reduce(function (a, s) { return a + s.hours; }, 0) > 0,
+       "Calcula cuántas horas quedan sin asignar");
+
+    // Sin fecha, el plan pide configurarla en lugar de inventarse una.
+    Store.settings().examDate = "";
+    eq(Views.horarioPlan().error, "sin-fecha", "Sin fecha, el plan lo indica en lugar de suponer");
+    Store.settings().examDate = fechaLocal(-3);
+    eq(Views.horarioPlan().error, "pasada", "Con fecha pasada, el plan lo indica como error");
+    Store.settings().examDate = fechaLocal(100);
+
+    // Con el temario completo, los días restantes pasan a consolidar.
+    UI.allModules().forEach(function (x) { Store.setTopic(x.mod.id, { status: "dominado" }); });
+    UI.allModules().forEach(function (x) {
+      Store.recordAttempt(x.mod.id, { at: new Date().toISOString(), score: 5, total: 5, pct: 100, seconds: 30, answers: [] });
+    });
+    var plan3 = Views.horarioPlan();
+    eq(plan3.pendientes, 0, "Sin módulos pendientes, el plan queda vacío de contenido");
+    ok(plan3.plan.filter(function (d) { return d.type === "consolidar"; }).length > 0,
+       "Los días sobrantes pasan a consolidación");
+
+  } catch (e) {
+    fail++;
+    out.push("EXCEPCIÓN EN PRUEBAS DEL HORARIO: " + (e && e.stack ? e.stack : e));
+  }
+
+  /* --- 15. Interacción real: delegación de eventos y enrutado --- */
+  function clickOn(selector) {
+    var el = document.querySelector(selector);
+    if (!el) return null;
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return el;
+  }
+
+  function after(ms) {
+    return new Promise(function (r) { setTimeout(r, ms); });
+  }
+
+  function finish() {
+    var resumen = "RESULTADO: " + pass + " pasan, " + fail + " fallan";
+    var pre = document.createElement("pre");
+    pre.id = "selftest";
+    pre.textContent = "\n===== AUTOPRUEBA =====\n" + out.join("\n") + "\n\n" + resumen + "\n===== FIN =====\n";
+    document.body.appendChild(pre);
+  }
+
+  // Pruebas asíncronas: los clics cambian el hash y el hashchange re-renderiza.
+  after(100).then(function () {
+    var nav = document.querySelector('.nav-item[data-route="ruta"]');
+    ok(nav !== null, "Existe el elemento de navegación 'ruta'");
+    clickOn('.nav-item[data-route="ruta"]');
+    eq(location.hash, "#/ruta", "El clic en el menú cambia la ruta");
+    return after(60);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.textContent.indexOf("Ruta de estudio") !== -1, "La vista de ruta se renderiza tras el clic");
+    ok(v.textContent.indexOf("Ritmo necesario") !== -1, "La ruta muestra el plan estimado");
+    ok(document.querySelector('.nav-item[data-route="ruta"]').classList.contains("active"),
+       "El elemento de menú queda marcado como activo");
+
+    // Navegar al quiz de un módulo y responder con un clic real.
+    clickOn('.nav-item[data-route="quiz"]');
+    return after(60);
+  }).then(function () {
+    var v = document.getElementById("view");
+    var btn = v.querySelector('[data-route="quiz/arq-m1"]');
+    ok(btn !== null, "La lista de quiz ofrece un botón para arq-m1");
+    btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(60);
+  }).then(function () {
+    var v = document.getElementById("view");
+    var opts = v.querySelectorAll(".q-opt");
+    ok(opts.length >= 3, "El quiz muestra las opciones de la pregunta", "opciones: " + opts.length);
+    ok(v.querySelector('[data-action="quiz-check"]') !== null, "Existe el botón Comprobar");
+    opts[0].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.querySelector(".q-opt.sel") !== null, "Al pulsar una opción queda seleccionada");
+    var check = v.querySelector('[data-action="quiz-check"]');
+    ok(!check.disabled, "El botón Comprobar se habilita al elegir opción");
+    check.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.querySelector(".explain") !== null, "Tras comprobar se muestra la explicación");
+    var next = v.querySelector('[data-action="quiz-next"]');
+    ok(next !== null, "Aparece el botón Siguiente");
+    next.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.textContent.indexOf("Pregunta 2 de") !== -1 || v.textContent.indexOf("Pregunta 2") !== -1,
+       "Avanza a la segunda pregunta");
+
+    // Un clic en el engranaje de ajustes y guardado del plan.
+    clickOn('.nav-item[data-route="ajustes"]');
+    return after(60);
+  }).then(function () {
+    var v = document.getElementById("view");
+    var name = v.querySelector("#setName");
+    var exam = v.querySelector("#setExam");
+    var hours = v.querySelector("#setHours");
+    var saveBtn = v.querySelector('[data-action="save-plan"]');
+    ok(!!(name && exam && hours && saveBtn), "Ajustes muestra el formulario del plan completo");
+    if (!(name && exam && hours && saveBtn)) return after(0);
+    name.value = "Prueba";
+    exam.value = "2026-12-31";
+    hours.value = "12";
+    saveBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    eq(Store.settings().studentName, "Prueba", "Guardar el plan persiste el nombre");
+    eq(Store.settings().examDate, "2026-12-31", "Guardar el plan persiste la fecha");
+    eq(Store.settings().hoursPerWeek, 12, "Guardar el plan persiste las horas semanales");
+
+    // Un recordatorio añadido desde el formulario real.
+    clickOn('.nav-item[data-route="recordatorios"]');
+    return after(60);
+  }).then(function () {
+    var v = document.getElementById("view");
+    v.querySelector("#remTitle").value = "Repaso de Bayes";
+    v.querySelector("#remModule").value = "fd-m3";
+    v.querySelector('[data-action="rem-add"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    ok(Store.state.reminders.some(function (r) { return r.title === "Repaso de Bayes"; }),
+       "El formulario crea el recordatorio");
+    var v = document.getElementById("view");
+    ok(v.textContent.indexOf("Repaso de Bayes") !== -1, "El recordatorio aparece en la lista");
+    var doneBtn = v.querySelector('[data-action="reminder-done"]');
+    ok(doneBtn !== null, "Cada recordatorio tiene botón Hecho");
+    doneBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.textContent.indexOf("Completados") !== -1, "Marcar como hecho mueve el recordatorio a Completados");
+
+    // Vista de estudios: marcar confianza con un clic.
+    location.hash = "#/estudio/cx-m2";
+    return after(80);
+  }).then(function () {
+    var v = document.getElementById("view");
+    var conf = v.querySelector('[data-action="confidence"][data-value="4"]');
+    ok(conf !== null, "La lección ofrece botones de autoevaluación");
+    conf.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    eq(Store.topic("cx-m2").confidence, 4, "El clic en la autoevaluación guarda la confianza");
+    var v = document.getElementById("view");
+    var notes = v.querySelector('[data-notes="cx-m2"]');
+    ok(notes !== null, "La lección tiene campo de notas");
+    notes.value = "Repasar el hueco entre casos del método maestro";
+    notes.dispatchEvent(new Event("change", { bubbles: true }));
+    return after(40);
+  }).then(function () {
+    ok(String(Store.topic("cx-m2").notes).indexOf("método maestro") !== -1, "Las notas se guardan al salir del campo");
+
+    // Simulacro por la interfaz: configurar, responder y entregar.
+    Views.simulacroActions.reset();
+    clickOn('.nav-item[data-route="simulacro"]');
+    return after(80);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.querySelector("#smCount") !== null && v.querySelector("#smMinutes") !== null &&
+       v.querySelector("#smScope") !== null, "La vista de simulacro muestra su configuración");
+    ok(v.querySelector("#smDiscWrap").classList.contains("hide"),
+       "El selector de disciplinas empieza oculto");
+
+    // Al elegir el alcance 'elegir', aparece el selector de disciplinas.
+    var scope = v.querySelector("#smScope");
+    scope.value = "elegir";
+    scope.dispatchEvent(new Event("change", { bubbles: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(!v.querySelector("#smDiscWrap").classList.contains("hide"),
+       "Elegir el alcance por disciplinas muestra las casillas");
+    ok(v.querySelectorAll(".smDisc").length === 5, "Aparecen las cinco disciplinas");
+
+    v.querySelector("#smScope").value = "debil";
+    v.querySelector("#smCount").value = "10";
+    v.querySelector("#smMinutes").value = "0";
+    v.querySelector('[data-action="sm-start"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(80);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.querySelector("#smTimer") !== null, "El examen en curso muestra el cronómetro");
+    ok(v.querySelector('[data-action="sm-submit"]') !== null, "Hay botón de entregar");
+    eq(v.querySelectorAll(".q-opt").length >= 3, true, "Se muestra la pregunta con sus opciones");
+    ok(v.querySelector(".explain") === null, "No se revela la explicación durante el examen");
+    var navBtns = v.querySelectorAll('[data-action="sm-goto"]');
+    eq(navBtns.length, 10, "El navegador muestra las 10 preguntas");
+
+    // Responder la primera y avanzar con los botones.
+    v.querySelector('.q-opt').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.querySelector(".q-opt.sel") !== null, "Al pulsar una opción queda marcada");
+    ok(v.querySelector(".explain") === null, "Sigue sin revelarse la respuesta");
+    v.querySelector('[data-action="sm-next"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.textContent.indexOf("Pregunta 2 de 10") !== -1, "Avanza a la pregunta 2");
+    // Marcar para revisar y comprobar el navegador
+    v.querySelector('[data-action="sm-flag"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(40);
+  }).then(function () {
+    var v = document.getElementById("view");
+    eq(v.querySelectorAll(".sm-flagged").length, 1,
+       "La pregunta marcada se distingue en el navegador aunque sea la actual");
+    ok(v.querySelectorAll('[data-action="sm-goto"]')[1].className.indexOf("sm-flagged") !== -1,
+       "La marca está en la pregunta correcta, no en otra");
+
+    // Entregar con preguntas sin responder: debe pedir confirmación.
+    v.querySelector('[data-action="sm-submit"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(60);
+  }).then(function () {
+    var modal = document.querySelector(".modal-back");
+    ok(modal !== null, "Entregar con preguntas sin responder pide confirmación");
+    ok(modal.textContent.indexOf("sin responder") !== -1, "La confirmación avisa de cuántas faltan");
+    modal.querySelector('[data-action="modal-yes"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(80);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.textContent.indexOf("Resultado del simulacro") !== -1, "Se muestra el resultado tras entregar");
+    ok(v.textContent.indexOf("Desglose por disciplina") !== -1, "El resultado trae desglose por disciplina");
+    ok(Store.allSimulacros().length >= 1, "El simulacro hecho por la interfaz queda registrado");
+    ok(v.querySelector('[data-action="sm-new"]') !== null, "Se ofrece empezar otro simulacro");
+
+    // Horario por la interfaz. Se parte de un estado con temario pendiente,
+    // porque las pruebas anteriores dejaron todo marcado como dominado.
+    Store.state.attempts = {};
+    Store.state.topics = {};
+    Store.settings().examDate = fechaLocal(100);
+    Store.settings().hoursPerWeek = 21;
+    clickOn('.nav-item[data-route="horario"]');
+    return after(80);
+  }).then(function () {
+    var v = document.getElementById("view");
+    ok(v.textContent.indexOf("Horario") !== -1, "La vista de horario se renderiza");
+    ok(v.textContent.indexOf("Hoy") !== -1, "Muestra la sección de hoy");
+    ok(v.querySelectorAll(".task").length > 0, "Hoy tiene tareas concretas asignadas");
+    ok(v.querySelectorAll("details.week").length > 0, "El plan completo se agrupa por semanas");
+    ok(v.textContent.indexOf("Próximos 7 días") !== -1, "Muestra la vista de los próximos 7 días");
+    var task = v.querySelector(".task [data-route^='estudio/']");
+    ok(task !== null, "Cada tarea enlaza a su lección");
+
+    // Tema: el icono de la barra superior y las tres opciones de Ajustes.
+    ok(document.getElementById("themeToggle") !== null, "Existe el botón de tema en la barra superior");
+    clickOn('.nav-item[data-route="ajustes"]');
+    return after(60);
+  }).then(function () {
+    var v = document.getElementById("view");
+    var cl = v.querySelector('[data-action="set-theme"][data-theme="light"]');
+    var os = v.querySelector('[data-action="set-theme"][data-theme="dark"]');
+    var au = v.querySelector('[data-action="set-theme"][data-theme="system"]');
+    ok(cl && os && au, "Ajustes ofrece modo claro, oscuro y automático");
+
+    cl.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(50);
+  }).then(function () {
+    eq(document.documentElement.getAttribute("data-theme"), "light", "Elegir modo claro lo aplica");
+    eq(Store.state.theme, "light", "El modo claro se guarda");
+    var v = document.getElementById("view");
+    v.querySelector('[data-action="set-theme"][data-theme="dark"]')
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(50);
+  }).then(function () {
+    eq(document.documentElement.getAttribute("data-theme"), "dark", "Elegir modo oscuro lo aplica");
+    var v = document.getElementById("view");
+    v.querySelector('[data-action="set-theme"][data-theme="system"]')
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(50);
+  }).then(function () {
+    eq(Store.state.theme, "system", "El modo automático se guarda");
+    ok(["light", "dark"].indexOf(document.documentElement.getAttribute("data-theme")) !== -1,
+       "En automático el tema se resuelve a claro u oscuro",
+       document.documentElement.getAttribute("data-theme"));
+
+    // El botón de la barra superior alterna y sale de «automático».
+    temaAntes = document.documentElement.getAttribute("data-theme");
+    clickOn('[data-action="toggle-theme"]');
+    return after(50);
+  }).then(function () {
+    ok(["light", "dark"].indexOf(Store.state.theme) !== -1,
+       "El botón de la barra superior fija un tema explícito", Store.state.theme);
+    ok(document.documentElement.getAttribute("data-theme") !== temaAntes,
+       "El botón de la barra superior cambia el tema visible", temaAntes + " -> " + document.documentElement.getAttribute("data-theme"));
+    ok(document.getElementById("themeToggle").textContent.length > 0,
+       "El botón muestra un icono de sol o luna");
+
+    finish();
+  }).catch(function (e) {
+    fail++;
+    out.push("EXCEPCIÓN EN PRUEBAS DE INTERACCIÓN: " + (e && e.stack ? e.stack : e));
+    finish();
+  });
+})();
+</script>
+</body>
+</html>

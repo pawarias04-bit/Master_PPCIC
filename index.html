@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maestría · Ciencia e Ingeniería de la Computación</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">MC</div>
+      <div class="brand-text">
+        <strong>Maestría</strong>
+        <span>Ciencia e Ing. de la Computación</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <a class="nav-item" data-route="panel"><span class="ni">◈</span>Panel</a>
+      <a class="nav-item" data-route="ruta"><span class="ni">⌁</span>Ruta de estudio</a>
+      <a class="nav-item" data-route="horario"><span class="ni">▦</span>Horario diario</a>
+      <a class="nav-item" data-route="disciplinas"><span class="ni">▤</span>Disciplinas</a>
+      <a class="nav-item" data-route="quiz"><span class="ni">◐</span>Quiz</a>
+      <a class="nav-item" data-route="simulacro"><span class="ni">◑</span>Simulacro</a>
+      <a class="nav-item" data-route="evaluaciones"><span class="ni">▲</span>Evaluaciones</a>
+      <a class="nav-item" data-route="recordatorios"><span class="ni">◔</span>Recordatorios</a>
+      <a class="nav-item" data-route="recomendaciones"><span class="ni">▣</span>Recomendaciones</a>
+      <a class="nav-item" data-route="tutor"><span class="ni">✦</span>Tutor IA</a>
+      <a class="nav-item" data-route="ajustes"><span class="ni">⚙</span>Ajustes</a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="countdown" id="sideCountdown"></div>
+      <button class="btn btn-ghost btn-sm" data-action="toggle-theme">Cambiar tema</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon only-mobile" data-action="toggle-sidebar" aria-label="Menú">☰</button>
+      <div class="topbar-title" id="topbarTitle">Panel</div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-icon theme-toggle" id="themeToggle"
+                data-action="toggle-theme" aria-label="Cambiar tema" title="Cambiar tema">☀</button>
+        <div class="mini-progress" title="Progreso global">
+          <div class="mini-bar"><i id="globalBar"></i></div>
+          <span id="globalPct">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <section id="view" class="view" tabindex="-1"></section>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toasts" id="toastRoot"></div>
+
+<!-- Contenido del programa (orden importa: cada archivo empuja una disciplina) -->
+<script src="data/disciplinas/arquitecturas.js"></script>
+<script src="data/disciplinas/software.js"></script>
+<script src="data/disciplinas/complejidad.js"></script>
+<script src="data/disciplinas/proyectos.js"></script>
+<script src="data/disciplinas/fundamentos.js"></script>
+
+<!-- Motor -->
+<script src="js/store.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views.js"></script>
+<script src="js/views2.js"></script>
+<script src="js/simulacro.js"></script>
+<script src="js/horario.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
