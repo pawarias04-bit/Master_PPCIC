@@ -27,7 +27,7 @@
   }
 
   function nextStep() {
-    var ord = orderedModules();
+    var ord = orderedModules().filter(function (x) { return !x.mod.optional; });
     for (var i = 0; i < ord.length; i++) {
       var p = Store.moduleProgress(ord[i].mod);
       if (!p.read) return { item: ord[i], why: "Sin estudiar todavía" };
@@ -43,7 +43,7 @@
     var st = Store.settings();
     var days = Store.daysToExam();
     var pending = 0, hoursLeft = 0;
-    UI.allModules().forEach(function (x) {
+    UI.requiredModules().forEach(function (x) {
       var p = Store.moduleProgress(x.mod);
       if (p.pct < 100) { pending++; hoursLeft += Number(x.mod.hours) || 0; }
     });
@@ -183,12 +183,13 @@
     html.push('<div class="list">');
     UI.disciplines().forEach(function (d) {
       var dp = Store.disciplineProgress(d);
+      var pct = dp.pct === null ? 0 : dp.pct;
       html.push('<div class="row" style="cursor:pointer" data-action="go" data-route="disciplina/' + E(d.id) + '">' +
         '<span class="ico">' + d.icon + "</span>" +
         '<div class="grow"><div class="t">' + E(d.name) + '</div>' +
-        '<div class="mt-sm">' + UI.bar(dp.pct, d.color) + "</div></div>" +
-        '<span class="small muted">' + dp.modulesDone + "/" + dp.modulesTotal + "</span>" +
-        '<b class="small">' + dp.pct + "%</b>" +
+        '<div class="mt-sm">' + UI.bar(pct, d.color) + "</div></div>" +
+        '<span class="small muted">' + (dp.modulesTotal ? dp.modulesDone + "/" + dp.modulesTotal : "sin obligatorios") + "</span>" +
+        '<b class="small">' + (dp.pct === null ? "Opcional" : dp.pct + "%") + "</b>" +
       "</div>");
     });
     html.push("</div>");
@@ -242,7 +243,7 @@
         html.push('<div class="route-step ' + cls + '"><div class="card" style="padding:13px 15px">' +
           '<div class="spread"><div class="grow">' +
             '<div class="t" style="font-weight:600">' + E(x.mod.title) + "</div>" +
-            '<div class="small muted">' + x.disc.icon + " " + E(x.disc.short || x.disc.name) + " · " + (x.mod.hours || "—") + " h · " + E(x.mod.level || "") + "</div>" +
+            '<div class="small muted">' + x.disc.icon + " " + E(x.disc.short || x.disc.name) + " · " + (x.mod.hours || "—") + " h · " + E(x.mod.level || "") + (x.mod.optional ? ' · <span class="chip">Opcional</span>' : "") + "</div>" +
           "</div>" +
           UI.statusChip(prog) +
           "</div>" +
@@ -265,19 +266,20 @@
   Views.disciplinas = function () {
     var html = [];
     html.push("<h1>Disciplinas</h1>");
-    html.push('<p class="lead">Cinco áreas cubren los conocimientos que exige el perfil de egreso. Entra en cada una para ver su ruta interna, sus módulos y su bibliografía.</p>');
+    html.push('<p class="lead">Las áreas cubren los conocimientos que exige el perfil de egreso. Entra en cada una para ver su ruta interna, sus módulos y su bibliografía. Los módulos marcados como opcionales amplían el producto pero no cuentan para el plan del examen.</p>');
     html.push('<div class="grid grid-auto mt">');
     UI.disciplines().forEach(function (d) {
       var dp = Store.disciplineProgress(d);
+      var pct = dp.pct === null ? 0 : dp.pct;
       html.push('<div class="card" style="cursor:pointer" data-action="go" data-route="disciplina/' + E(d.id) + '">' +
         '<div class="card-h">' +
-          '<div class="ring" style="--p:' + dp.pct + ";--c:" + d.color + '"><span>' + dp.pct + "%</span></div>" +
+          '<div class="ring" style="--p:' + pct + ";--c:" + d.color + '"><span>' + (dp.pct === null ? "—" : dp.pct + "%") + "</span></div>" +
           '<div class="grow"><h3>' + d.icon + " " + E(d.name) + "</h3>" +
           '<p class="small muted">' + (d.modules || []).length + " módulos · " +
             (d.modules || []).reduce(function (a, m) { return a + (Number(m.hours) || 0); }, 0) + " h</p></div>" +
         "</div>" +
         '<p class="small">' + E(d.blurb || "") + "</p>" +
-        '<div class="btn-row"><span class="chip chip-accent">' + dp.modulesDone + "/" + dp.modulesTotal + " dominados</span>" +
+        '<div class="btn-row"><span class="chip chip-accent">' + (dp.modulesTotal ? dp.modulesDone + "/" + dp.modulesTotal + " dominados" : "Solo módulos opcionales") + "</span>" +
         '<span class="btn btn-sm btn-ghost">Abrir →</span></div>' +
       "</div>");
     });
@@ -296,7 +298,7 @@
     html.push('<p class="lead">' + E(d.blurb || "") + "</p>");
 
     html.push('<div class="grid grid-3 mt">');
-    html.push('<div class="stat"><div class="k">Avance</div><div class="v">' + dp.pct + '%</div><div class="s">' + dp.modulesDone + " de " + dp.modulesTotal + " módulos</div></div>");
+    html.push('<div class="stat"><div class="k">Avance</div><div class="v">' + (dp.pct === null ? "—" : dp.pct + "%") + '</div><div class="s">' + (dp.modulesTotal ? dp.modulesDone + " de " + dp.modulesTotal + " módulos obligatorios" : "sin módulos obligatorios") + "</div></div>");
     html.push('<div class="stat"><div class="k">Módulos</div><div class="v">' + (d.modules || []).length + '</div><div class="s">' + (d.modules || []).reduce(function (a, m) { return a + (Number(m.hours) || 0); }, 0) + " horas de contenido</div></div>");
     html.push('<div class="stat"><div class="k">Promedio quizzes</div><div class="v">' + discAvg(d) + '</div><div class="s">mejor resultado por módulo</div></div>');
     html.push("</div>");
@@ -322,7 +324,7 @@
       var prog = Store.moduleProgress(m);
       html.push('<div class="row">' +
         '<div class="grow">' +
-          '<div class="t">' + E(m.title) + "</div>" +
+          '<div class="t">' + E(m.title) + (m.optional ? ' <span class="chip">Opcional</span>' : "") + "</div>" +
           '<div class="d">' + E(m.level || "") + " · " + (m.hours || "—") + " h · " + (m.quiz || []).length + " preguntas de quiz</div>" +
           '<div class="mt-sm">' + UI.bar(prog.pct, d.color) + "</div>" +
         "</div>" +
@@ -394,7 +396,7 @@
 
     var html = [];
     html.push('<button class="btn btn-ghost btn-sm" data-action="go" data-route="disciplina/' + E(d.id) + '">← ' + E(d.short || d.name) + "</button>");
-    html.push('<div class="spread mt-sm"><div><h1 style="margin-bottom:4px">' + E(m.title) + "</h1>" +
+    html.push('<div class="spread mt-sm"><div><h1 style="margin-bottom:4px">' + E(m.title) + (m.optional ? ' <span class="chip">Opcional</span>' : "") + "</h1>" +
       '<p class="muted small" style="margin:0">' + d.icon + " " + E(d.name) + "</p></div>" + UI.statusChip(prog) + "</div>");
 
     html.push('<div class="gap mt-sm">' +

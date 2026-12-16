@@ -334,6 +334,13 @@
         render();
         break;
 
+      case "sm-start-model":
+        var model = Views.simulacroActions.findModel(el.getAttribute("data-model"));
+        if (!model) { UI.toast("Ese examen modelo no existe.", "bad"); break; }
+        Views.simulacroActions.startModel(model);
+        render();
+        break;
+
       case "sm-pick":
         Views.simulacroActions.pick(Number(el.getAttribute("data-index")));
         render();

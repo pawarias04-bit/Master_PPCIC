@@ -38,6 +38,8 @@
     UI.disciplines().forEach(function (d) {
       if (scope === "elegir" && selectedDisciplines.indexOf(d.id) === -1) return;
       (d.modules || []).forEach(function (m) {
+        // El simulacro imita el examen: solo contenido obligatorio.
+        if (m.optional) return;
         var built = Views.buildQuestions(m);
         var prog = Store.moduleProgress(m);
         var s = sim[m.id];
@@ -71,6 +73,209 @@
     return pool;
   }
 
+  /* ---------- Exámenes modelo fijos ---------- */
+
+  function modelList() { return window.EXAM_MODELS || []; }
+
+  function findModel(id) {
+    var list = modelList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  // Generador determinista (mulberry32): la misma semilla da la misma secuencia.
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffleWith(arr, rng) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  // Banco de un examen modelo: solo módulos obligatorios, agrupado por disciplina.
+  function modelBank() {
+    var out = {};
+    UI.disciplines().forEach(function (d) {
+      var list = [];
+      (d.modules || []).forEach(function (m) {
+        if (m.optional) return;   // los opcionales no entran en el examen
+        Views.buildQuestions(m).forEach(function (q) {
+          list.push({
+            moduleId: m.id,
+            discId: d.id,
+            discName: d.short || d.name,
+            moduleTitle: m.title,
+            q: q.q,
+            options: q.options,
+            answer: q.answer,
+            explain: q.explain,
+            weight: 1
+          });
+        });
+      });
+      if (list.length) out[d.id] = list;
+    });
+    return out;
+  }
+
+  function hoursFor(disc) {
+    var h = 0;
+    ((disc && disc.modules) || []).forEach(function (m) {
+      if (!m.optional) h += Number(m.hours) || 0;
+    });
+    return h;
+  }
+
+  // Reparto de las preguntas entre disciplinas: proporcional con mayor resto,
+  // respetando cuántas preguntas hay disponibles en cada una.
+  function quotasFor(model, bank) {
+    var ids = Object.keys(bank).sort();
+    var weights = {}, anyWeight = false;
+    ids.forEach(function (id) {
+      var w = (model.weights && model.weights[id] !== undefined)
+        ? Number(model.weights[id])
+        : hoursFor(UI.findDiscipline(id));
+      if (w > 0) anyWeight = true;
+      weights[id] = w > 0 ? w : 0;
+    });
+    if (!anyWeight) ids.forEach(function (id) { weights[id] = 1; });
+
+    var available = 0;
+    ids.forEach(function (id) { available += bank[id].length; });
+    var target = Math.min(model.count, available);
+
+    var totalW = 0;
+    ids.forEach(function (id) { totalW += weights[id]; });
+    var quota = {}, rests = [];
+    ids.forEach(function (id) {
+      var raw = totalW > 0 ? target * weights[id] / totalW : 0;
+      var base = Math.floor(raw);
+      quota[id] = Math.min(base, bank[id].length);
+      rests.push({ id: id, rest: raw - base });
+    });
+    var assigned = 0;
+    ids.forEach(function (id) { assigned += quota[id]; });
+
+    rests.sort(function (a, b) { return b.rest - a.rest; });
+    var guard = target * 4 + 10;
+    var i = 0;
+    while (assigned < target && guard-- > 0) {
+      var id2 = rests[i % rests.length].id;
+      if (quota[id2] < bank[id2].length) { quota[id2]++; assigned++; }
+      i++;
+    }
+    return quota;
+  }
+
+  // Toma "quota" preguntas repartidas por módulo: primero una de cada módulo
+  // distinto y después una segunda ronda. Así el examen abarca el máximo de
+  // temario posible en lugar de concentrarse en pocos módulos.
+  function pickSpread(list, quota, rng) {
+    var byModule = {}, order = [];
+    list.forEach(function (q) {
+      if (!byModule[q.moduleId]) { byModule[q.moduleId] = []; order.push(q.moduleId); }
+      byModule[q.moduleId].push(q);
+    });
+    shuffleWith(order, rng);
+    order.forEach(function (k) { shuffleWith(byModule[k], rng); });
+
+    var picked = [];
+    while (picked.length < quota) {
+      var progressed = false;
+      for (var i = 0; i < order.length && picked.length < quota; i++) {
+        var mod = order[i];
+        if (byModule[mod].length) { picked.push(byModule[mod].shift()); progressed = true; }
+      }
+      if (!progressed) break;   // no quedan preguntas disponibles
+    }
+    return picked;
+  }
+
+  function poolForModel(model) {
+    var bank = modelBank();
+    var quota = quotasFor(model, bank);
+    var rng = mulberry32(model.seed || 1);
+    var picked = [];
+    Object.keys(bank).sort().forEach(function (id) {
+      picked = picked.concat(pickSpread(bank[id].slice(), quota[id] || 0, rng));
+    });
+    return shuffleWith(picked, rng);
+  }
+
+  // Cobertura de un modelo: disciplinas y módulos distintos que toca.
+  function modelCoverage(model) {
+    var pool = poolForModel(model);
+    var discs = {}, mods = {};
+    pool.forEach(function (q) { discs[q.discId] = 1; mods[q.moduleId] = 1; });
+    return {
+      questions: pool.length,
+      disciplines: Object.keys(discs).length,
+      modules: Object.keys(mods).length
+    };
+  }
+
+  function startModel(model) {
+    var questions = poolForModel(model);
+    if (!questions.length) { UI.toast("Ese modelo no tiene preguntas disponibles.", "bad"); return null; }
+    SM = {
+      config: {
+        count: questions.length,
+        minutes: model.minutes || null,
+        scope: "modelo",
+        modelId: model.id,
+        modelTitle: model.title,
+        disciplines: []
+      },
+      questions: questions,
+      answers: new Array(questions.length).fill(null),
+      flagged: {},
+      current: 0,
+      startedAt: Date.now(),
+      times: new Array(questions.length).fill(0),
+      qShownAt: Date.now(),
+      deadline: model.minutes ? Date.now() + model.minutes * 60000 : null,
+      finished: false,
+      result: null
+    };
+    startTimer();
+    return SM;
+  }
+
+  // Acumula el tiempo de la pregunta actual antes de cambiar de pregunta.
+  function leaveQuestion() {
+    if (!SM || SM.finished) return;
+    var dt = (Date.now() - (SM.qShownAt || Date.now())) / 1000;
+    if (dt > 0 && dt < 3600) SM.times[SM.current] = (SM.times[SM.current] || 0) + dt;
+    SM.qShownAt = Date.now();
+  }
+
+  // Ritmo: segundos por pregunta y proyección a una prueba de 180 minutos.
+  function paceInfo(seconds, total) {
+    if (!total || !seconds || seconds <= 0) return { perQuestion: null, in180: null };
+    var per = seconds / total;
+    return {
+      perQuestion: Math.round(per * 10) / 10,
+      in180: per > 0 ? Math.round(180 * 60 / per) : null
+    };
+  }
+
+  function scopeLabel(c) {
+    if (!c) return "todas";
+    if (c.scope === "modelo") return c.modelTitle || "examen modelo";
+    if (c.scope === "debil") return "puntos débiles";
+    if (c.scope === "repaso") return "repaso de falladas";
+    return "todas las disciplinas";
+  }
+
   /* ---------- Inicio ---------- */
 
   function start(config) {
@@ -92,6 +297,9 @@
       flagged: {},
       current: 0,
       startedAt: Date.now(),
+      // Tiempo dedicado a cada pregunta, en segundos.
+      times: new Array(questions.length).fill(0),
+      qShownAt: Date.now(),
       deadline: config.minutes ? Date.now() + config.minutes * 60000 : null,
       finished: false,
       result: null
@@ -127,6 +335,8 @@
       flagged: {},
       current: 0,
       startedAt: Date.now(),
+      times: new Array(questions.length).fill(0),
+      qShownAt: Date.now(),
       deadline: null,
       finished: false,
       result: null
@@ -176,6 +386,13 @@
       el.textContent = fmt(ms);
       el.className = "chip" + (ms !== null && ms < 5 * 60000 ? " chip-bad" : "");
     }
+    // Ritmo en vivo: segundos por pregunta respondida.
+    var pace = document.getElementById("smPace");
+    if (pace) {
+      var done = SM.answers.filter(function (a) { return a !== null; }).length || 1;
+      var elapsed = (Date.now() - SM.startedAt) / 1000;
+      pace.textContent = "≈ " + Math.round(elapsed / done) + " s por pregunta";
+    }
     if (ms !== null && ms <= 0) {
       stopTimer();
       UI.toast("Tiempo agotado. Se entrega el examen.", "bad");
@@ -202,10 +419,38 @@
     var html = [];
 
     html.push("<h1>Simulacro</h1>");
-    html.push('<p class="lead">Un examen que cruza las cinco disciplinas, con preguntas de todos los módulos. ' +
-      "No te dice si aciertas hasta que entregas: así mide lo que recuerdas de verdad, no lo que reconoces al ver la explicación.</p>");
+    html.push('<p class="lead">Dos formas de examinarte. Los <strong>exámenes modelo</strong> son fijos y reproducibles, ' +
+      "con un reparto por disciplina parecido al de una prueba de admisión. El <strong>examen configurable</strong> lo armas tú " +
+      "y puede priorizar tus puntos débiles. En ninguno se revela la respuesta hasta entregar.</p>");
 
-    html.push('<div class="card mt"><h3>Configuración</h3>');
+    // Exámenes modelo: selección fija, misma cada vez.
+    var models = modelList();
+    if (models.length) {
+      html.push('<div class="card mt"><h3>Exámenes modelo</h3>' +
+        '<p class="small muted">La misma selección en cada intento, repartida por disciplina según su peso en el temario. ' +
+        "No se adaptan a tus fallos: sirven para medir nivel real y comparar intentos entre sí.</p>" +
+        '<p class="small muted">El programa no publica el formato exacto del examen de conocimientos, así que estos modelos ' +
+        "son una aproximación razonable construida con las materias obligatorias: úsalos para medirte, no como predicción literal.</p>");
+      models.forEach(function (mo) {
+        var q = quotasFor(mo, modelBank());
+        var dist = Object.keys(q).sort().map(function (id) {
+          var d = UI.findDiscipline(id);
+          return (d ? (d.short || d.name) : id) + " " + q[id];
+        }).join(" · ");
+        var cov = modelCoverage(mo);
+        html.push('<div class="row"><div class="grow">' +
+          '<div class="t">' + E(mo.title) + '</div>' +
+          '<div class="d">' + cov.questions + " preguntas · " + (mo.minutes ? mo.minutes + " min" : "sin límite") +
+            " · cubre " + cov.modules + " módulos de " + cov.disciplines + " disciplinas" +
+            (mo.desc ? " · " + E(mo.desc) : "") + "</div>" +
+          '<div class="small muted mt-sm">' + E(dist) + "</div></div>" +
+          (mo.kind === "resistencia" ? '<span class="chip chip-warn">Resistencia</span>' : "") +
+          '<button class="btn btn-sm btn-primary" data-action="sm-start-model" data-model="' + E(mo.id) + '">Iniciar</button></div>');
+      });
+      html.push("</div>");
+    }
+
+    html.push('<div class="card mt"><h3>Examen configurable</h3>');
     html.push('<div class="grid grid-3">');
     html.push('<div class="field"><label>Número de preguntas</label><select id="smCount">' +
       [10, 20, 30, 50, 80, 120].filter(function (n) { return n <= total; }).map(function (n) {
@@ -269,9 +514,10 @@
     html.push('<div class="spread">');
     html.push("<div><h1 style='margin-bottom:3px'>Simulacro en curso</h1>" +
       '<p class="small muted" style="margin:0">' + answered + " de " + n + " respondidas · " +
-      (SM.config.scope === "debil" ? "puntos débiles" : SM.config.scope === "repaso" ? "repaso de falladas" : "todas") +
+      E(scopeLabel(SM.config)) +
       "</p></div>");
-    html.push('<div class="gap"><span id="smTimer" class="chip">' + fmt(remaining()) + '</span>' +
+    html.push('<div class="gap"><span id="smPace" class="chip">≈ — s por pregunta</span>' +
+      '<span id="smTimer" class="chip">' + fmt(remaining()) + '</span>' +
       '<button class="btn btn-primary" data-action="sm-submit">Entregar</button></div>');
     html.push("</div>");
 
@@ -327,9 +573,64 @@
       '<div class="ring" style="--p:' + r.pct + ";--c:var(--" + cls + ')"><span>' + r.pct + "%</span></div>" +
       '<div class="grow"><h3>' + r.score + " de " + r.total + " correctas</h3>" +
       '<p class="small muted" style="margin:0">' + Math.round(r.seconds / 60) + " minutos · " +
-      (r.config.scope === "debil" ? "puntos débiles" : r.config.scope === "repaso" ? "repaso de falladas" : "todas las disciplinas") +
+      (r.answered !== undefined && r.answered < r.total
+        ? r.answered + " de " + r.total + " respondidas · " : "") +
+      E(scopeLabel(r.config)) +
       " · registrado en Evaluaciones</p></div></div>" +
       '<div class="callout ' + (cls === "ok" ? "ok" : cls === "warn" ? "warn" : "") + '"><div class="ct">Lectura</div><p>' + E(verdict) + "</p></div></div>");
+
+    // Ritmo: cuánto tardas y cuántas preguntas harías en 3 horas.
+    var pace = paceInfo(r.seconds, r.total);
+    if (pace.perQuestion !== null) {
+      var mins = Math.floor(r.seconds / 60);
+      var segs = Math.round(r.seconds) % 60;
+      var nota;
+      // En el examen de resistencia lo que importa es cuántas respondiste.
+      var alcance = "";
+      if (r.config && r.config.minutes >= 180 && r.answered !== undefined && r.answered < r.total) {
+        alcance = "En los " + r.config.minutes + " minutos respondiste " + r.answered +
+          " de " + r.total + " preguntas, con " + (r.total - r.answered) + " sin responder. ";
+      }
+      if (pace.perQuestion <= 120) {
+        nota = "Vas con margen: a este ritmo cubrirías unas " + pace.in180 +
+          " preguntas en 3 horas, más que suficientes para un examen de 60.";
+      } else if (pace.perQuestion <= 180) {
+        nota = "Vas justo: a este ritmo cubrirías unas " + pace.in180 +
+          " preguntas en 3 horas. Un examen de 60 preguntas te dejaría poco tiempo de repaso final.";
+      } else {
+        nota = "Vas lento: a este ritmo cubrirías unas " + pace.in180 +
+          " preguntas en 3 horas, por debajo de las 60 de un examen completo. Practica con el cronómetro.";
+      }
+      html.push('<div class="card mt"><h3>Tu ritmo</h3>' +
+        '<div class="grid grid-3">' +
+          '<div class="stat"><div class="k">Tiempo total</div><div class="v">' + mins + "m " + segs + 's</div>' +
+            '<div class="s">' + r.total + " preguntas</div></div>" +
+          '<div class="stat"><div class="k">Por pregunta</div><div class="v">' + pace.perQuestion + ' s</div>' +
+            '<div class="s">media real</div></div>' +
+          '<div class="stat"><div class="k">Proyección a 3 h</div><div class="v">' + pace.in180 + '</div>' +
+            '<div class="s">preguntas a este ritmo</div></div>' +
+        "</div>" +
+        '<p class="small muted mt-sm">' + E(alcance + nota) + "</p>");
+
+      // Las preguntas que más tiempo te costaron.
+      var withTimes = (r.times || []).map(function (t, i) {
+        return { t: t, q: r.review[i] };
+      }).filter(function (x) { return x.q; });
+      withTimes.sort(function (a, b) { return b.t - a.t; });
+      var slow = withTimes.slice(0, 5).filter(function (x) { return x.t >= 30; });
+      if (slow.length) {
+        html.push('<p class="small" style="margin-bottom:4px"><strong>Las que más te costaron</strong></p>' +
+          '<div class="list">');
+        slow.forEach(function (x) {
+          html.push('<div class="row"><div class="grow"><div class="t">' + E(x.q.moduleTitle) + "</div>" +
+            '<div class="d">' + E(x.q.discName) + " · " + (x.q.correct ? "acertada" : "fallada") + "</div></div>" +
+            '<span class="chip">' + Math.round(x.t) + " s</span>" +
+            '<button class="btn btn-sm" data-action="go" data-route="estudio/' + E(x.q.moduleId) + '">Repasar</button></div>');
+        });
+        html.push("</div>");
+      }
+      html.push("</div>");
+    }
 
     // Desglose por disciplina
     html.push("<h2>Desglose por disciplina</h2><div class=\"list\">");
@@ -401,6 +702,7 @@
   function finish() {
     if (!SM || SM.finished) return;
     stopTimer();
+    leaveQuestion();
 
     var review = SM.questions.map(function (q, i) {
       var yours = SM.answers[i];
@@ -431,8 +733,10 @@
     var result = {
       score: score,
       total: total,
+      answered: review.filter(function (x) { return x.yourAnswer !== null; }).length,
       pct: total ? Math.round(score / total * 100) : 0,
       seconds: seconds,
+      times: (SM.times || []).map(function (t) { return Math.round(t * 10) / 10; }),
       byDiscipline: byDiscipline,
       review: review,
       config: SM.config
@@ -447,6 +751,7 @@
       total: total,
       pct: result.pct,
       seconds: seconds,
+      times: result.times,
       byDiscipline: byDiscipline,
       review: review
     });
@@ -461,12 +766,23 @@
 
   Views.simulacroActions = {
     start: function (cfg) { return start(cfg); },
+    models: modelList,
+    findModel: findModel,
+    startModel: function (model) { return startModel(model); },
+    modelPool: function (model) { return poolForModel(model); },
+    modelQuotas: function (model) { return quotasFor(model, modelBank()); },
+    modelBank: modelBank,
     pick: function (i) { if (SM && !SM.finished) SM.answers[SM.current] = i; },
     clear: function () { if (SM && !SM.finished) SM.answers[SM.current] = null; },
     flag: function () { if (SM && !SM.finished) SM.flagged[SM.current] = !SM.flagged[SM.current]; },
-    prev: function () { if (SM && SM.current > 0) SM.current--; },
-    next: function () { if (SM && SM.current + 1 < SM.questions.length) SM.current++; },
-    goto: function (i) { if (SM && i >= 0 && i < SM.questions.length) SM.current = i; },
+    prev: function () { if (SM && SM.current > 0) { leaveQuestion(); SM.current--; } },
+    next: function () { if (SM && SM.current + 1 < SM.questions.length) { leaveQuestion(); SM.current++; } },
+    goto: function (i) {
+      if (SM && i >= 0 && i < SM.questions.length && i !== SM.current) { leaveQuestion(); SM.current = i; }
+    },
+    paceInfo: paceInfo,
+    modelCoverage: modelCoverage,
+    scopeLabel: scopeLabel,
     submit: finish,
     fromWrong: function () { var prev = SM ? SM.result : null; return startFromWrong(prev); },
     reset: function () { stopTimer(); SM = null; },

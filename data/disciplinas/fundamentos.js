@@ -19,7 +19,9 @@ window.CURRICULUM.disciplines.push({
     { title: "Cálculo y optimización", detail: "Gradiente, convexidad y Lagrange. El lenguaje en que se expresa el entrenamiento de modelos." },
     { title: "Análisis numérico", detail: "IEEE 754, cancelación catastrófica y condicionamiento. Por qué las fórmulas correctas fallan en una máquina." },
     { title: "Grafos y combinatoria", detail: "Planaridad, coloreo, Ramsey y espectro. Las cotas estructurales que deciden la dificultad." },
-    { title: "Fundamentos del aprendizaje automático", detail: "Sesgo-varianza, fuga de datos y métricas. Los métodos experimentales aplicados con rigor." }
+    { title: "Fundamentos del aprendizaje automático", detail: "Sesgo-varianza, fuga de datos y métricas. Los métodos experimentales aplicados con rigor." },
+    { title: "Lenguajes formales y autómatas", detail: "De las expresiones regulares a las máquinas de Turing: autómatas, gramáticas, jerarquía de Chomsky y lemas de bombeo." },
+    { title: "Lógica computacional y verificación", detail: "Cálculo proposicional y de predicados, lógica modal, programación lógica, SAT, demostración automática y verificación de modelos." }
   ],
   modules: [
     {
@@ -865,6 +867,219 @@ desbalance severo la curva PR es mas informativa.</code></pre>
         { q: "Un clasificador tiene exactitud del 99% en un problema donde el 1% de los casos son positivos. ¿Qué se puede concluir?", options: ["Que es excelente", "Que puede ser un clasificador trivial que siempre predice negativo; hay que mirar precisión, recall y la tasa base", "Que tiene buen recall", "Que está bien calibrado"], answer: 1, explain: "Es la paradoja de la exactitud: con clases desbalanceadas la métrica global puede ser engañosa incluso con un modelo inútil." },
         { q: "¿Cuál es la diferencia entre AUC y calibración?", options: ["Ninguna", "La AUC mide la capacidad de ordenar; la calibración mide si las probabilidades predichas corresponden a frecuencias reales", "La calibración solo aplica a regresión", "La AUC mide calibración"], answer: 1, explain: "Dos modelos con la misma AUC pueden diferir en calibración, y eso cambia las decisiones que se toman con sus probabilidades." },
         { q: "¿Por qué en una serie temporal la validación cruzada aleatoria es incorrecta?", options: ["Porque tarda más", "Porque usaría información del futuro para predecir el pasado, lo que es fuga de datos temporal", "Porque los datos son pocos", "Porque no admite k bloques"], answer: 1, explain: "En datos con dependencia temporal la división debe ser cronológica, y la validación por bloques." }
+      ]
+    },
+    {
+      id: "fd-m9",
+      title: "Lenguajes formales y autómatas: de las expresiones regulares a Turing",
+      level: "avanzado",
+      hours: 6,
+      objectives: [
+        "Convertir un autómata finito no determinista en determinista y estimar su tamaño.",
+        "Usar el lema de bombeo para demostrar que un lenguaje no es regular.",
+        "Relacionar gramáticas, autómatas de pila y máquinas de Turing con la jerarquía de Chomsky.",
+        "Distinguir lenguajes recursivos de los recursivamente enumerables y aplicar reducciones."
+      ],
+      lesson: `
+<h4>Alfabetos, cadenas y lenguajes</h4>
+<p>Un <strong>alfabeto</strong> <code>Σ</code> es un conjunto finito de símbolos. Una <strong>cadena</strong> es una secuencia finita de ellos; la cadena vacía se escribe <code>ε</code>. Un <strong>lenguaje</strong> es un conjunto de cadenas sobre <code>Σ</code>. Sobre lenguajes se definen tres operaciones básicas:</p>
+<ul>
+  <li><strong>Unión</strong>: <code>L₁ ∪ L₂</code>, las cadenas que están en alguno.</li>
+  <li><strong>Concatenación</strong>: <code>L₁L₂</code>, las cadenas formadas por una de <code>L₁</code> seguida de una de <code>L₂</code>.</li>
+  <li><strong>Cerradura de Kleene</strong>: <code>L*</code>, cero o más concatenaciones de cadenas de <code>L</code>.</li>
+</ul>
+<p>La jerarquía de Chomsky clasifica los lenguajes por la potencia del mecanismo que los reconoce. Esta tabla es la columna vertebral del tema:</p>
+<table>
+  <tr><th>Tipo</th><th>Gramática</th><th>Reconocedor</th><th>Ejemplo</th></tr>
+  <tr><td>3 — Regular</td><td><code>A → aB</code> o <code>A → a</code></td><td>Autómata finito</td><td>Cadenas que terminan en 01</td></tr>
+  <tr><td>2 — Libre de contexto</td><td><code>A → γ</code> (un no terminal a la izquierda)</td><td>Autómata de pila</td><td><code>aⁿbⁿ</code>, expresiones balanceadas</td></tr>
+  <tr><td>1 — Sensible al contexto</td><td><code>αAβ → αγβ</code> con <code>γ ≠ ε</code></td><td>Autómata linealmente acotado</td><td><code>aⁿbⁿcⁿ</code></td></tr>
+  <tr><td>0 — Sin restricciones</td><td>Cualquier regla</td><td>Máquina de Turing</td><td>Lenguajes recursivamente enumerables</td></tr>
+</table>
+<p>La inclusión es estricta: todo lenguaje regular es libre de contexto, todo libre de contexto es sensible al contexto y todo sensible al contexto es recursivamente enumerable; ninguna inclusión es una igualdad.</p>
+
+<h4>Autómatas finitos</h4>
+<p>Un autómata finito determinista (DFA) es una tupla <code>(Q, Σ, δ, q₀, F)</code>: estados, alfabeto, función de transición, estado inicial y estados de aceptación. En cada paso lee un símbolo y cambia de estado; acepta si termina en un estado final. Un autómata finito no determinista (NFA) puede tener varias transiciones para el mismo símbolo y transiciones vacías <code>ε</code>.</p>
+<p>Ambos reconocen exactamente los mismos lenguajes: los regulares. La conversión de NFA a DFA se hace con la <strong>construcción de subconjuntos</strong>: cada estado del DFA es un conjunto de estados del NFA.</p>
+<div class="callout"><div class="ct">De dónde sale el 2^n</div><p>Si el NFA tiene <code>n</code> estados, un estado del DFA es un subconjunto de ellos, y hay <code>2^n</code> subconjuntos posibles. Ese es el peor caso, y se alcanza: el lenguaje de las cadenas sobre <code>{0,1}</code> cuyo n-ésimo símbolo desde el final es 1 exige recordar los últimos <code>n</code> símbolos, y un DFA necesita <code>2^n</code> estados. El no determinismo no añade potencia, pero puede ahorrar estados de forma exponencial.</p></div>
+<p>Las <strong>expresiones regulares</strong> son otra forma de describir los mismos lenguajes: se construyen con unión, concatenación y cerradura a partir de símbolos y <code>ε</code>. El teorema de Kleene establece la equivalencia entre expresiones regulares, autómatas finitos y gramáticas regulares. En la práctica, esta equivalencia es la base del análisis léxico de los compiladores: el lexer es un DFA construido a partir de expresiones regulares.</p>
+
+<h4>El lema de bombeo para lenguajes regulares</h4>
+<p>Si <code>L</code> es regular, existe una constante <code>p</code> (el número de estados del autómata) tal que toda cadena <code>w ∈ L</code> con <code>|w| ≥ p</code> se puede escribir <code>w = xyz</code> cumpliendo:</p>
+<pre><code>|xy| ≤ p        |y| ≥ 1        xy^k z ∈ L para todo k ≥ 0</code></pre>
+<div class="callout"><div class="ct">Por qué funciona</div><p>Al leer una cadena más larga que el número de estados, el autómata repite algún estado: hay un ciclo. La parte <code>y</code> es lo que se lee en ese ciclo, y se puede repetir cualquier número de veces (incluido cero) sin salir del lenguaje. El lema no demuestra que un lenguaje sea regular: demuestra que <strong>no</strong> lo es, por contradicción.</p></div>
+<p>Ejemplo clásico. Sea <code>L = {aⁿbⁿ : n ≥ 0}</code>. Supongamos que es regular con constante <code>p</code> y tomemos <code>w = a^p b^p</code>. Como <code>|xy| ≤ p</code>, la parte <code>xy</code> está formada solo por aes, así que <code>y = a^m</code> con <code>m ≥ 1</code>. Entonces <code>xy²z = a^(p+m) b^p</code>, que tiene más aes que bes y no pertenece a <code>L</code>. Contradicción: <code>L</code> no es regular. Sí es libre de contexto, como muestra la gramática <code>S → aSb | ε</code>.</p>
+
+<h4>Gramáticas libres de contexto y autómatas de pila</h4>
+<p>Una gramática libre de contexto tiene reglas con un solo no terminal a la izquierda. Una derivación aplica reglas hasta obtener una cadena de terminales; el árbol de derivación muestra la estructura. Una gramática es <strong>ambigua</strong> si alguna cadena tiene dos árboles distintos: en expresiones aritméticas, <code>2 + 3 × 4</code> es ambigua sin reglas de precedencia, y la ambigüedad se elimina estratificando la gramática.</p>
+<p>El <strong>autómata de pila</strong> (AP) añade una pila LIFO, que le permite recordar información ilimitada pero con acceso solo al tope. Los AP reconocen exactamente los lenguajes libres de contexto, igual que los autómatas finitos reconocen los regulares. El lema de bombeo para lenguajes libres de contexto es más complejo (dos partes que se bombean a la vez) y sirve para demostrar que <code>{aⁿbⁿcⁿ}</code> no es libre de contexto.</p>
+<p>Para decidir pertenencia hay algoritmos: la conversión a forma normal de Chomsky y el algoritmo <strong>CYK</strong>, que trabaja en tiempo <code>O(n³)</code> con la longitud de la cadena. Es la base de los analizadores sintácticos y de algunos parsers de lenguaje natural.</p>
+
+<h4>Máquinas de Turing</h4>
+<p>Una máquina de Turing tiene una cinta infinita, un cabezal que lee y escribe y un control finito. Formalmente es <code>(Q, Σ, Γ, δ, q₀, q_acepta, q_rechaza)</code>, donde <code>Γ</code> es el alfabeto de cinta. Las variantes (multicinta, no determinista) no añaden potencia: reconocen los mismos lenguajes. La <strong>tesis de Church-Turing</strong> afirma que todo lo computable de forma efectiva lo es por una máquina de Turing; no es un teorema, es una tesis respaldada por la equivalencia de todos los modelos conocidos.</p>
+<p>Un lenguaje es <strong>recursivo</strong> (decidible) si alguna máquina de Turing lo decide: siempre termina y responde sí o no. Es <strong>recursivamente enumerable</strong> si alguna máquina lo acepta: si la cadena pertenece, termina aceptando; si no, puede no terminar. Todo lenguaje recursivo es recursivamente enumerable, pero no al revés: el problema de la parada es el ejemplo canónico.</p>
+
+<h4>Decidibilidad</h4>
+<p>El <strong>problema de la parada</strong> pregunta si una máquina <code>M</code> se detiene con la entrada <code>w</code>. Es indecidible. La prueba es por diagonalización: si existiera <code>H(M, w)</code> que lo decidiera, se construiría <code>D(M)</code> que se detiene si y solo si <code>H(M, M)</code> dice que no se detiene. Aplicando <code>D</code> a sí misma se obtiene una contradicción.</p>
+<p>Las <strong>reducciones</strong> permiten propagar la indecidibilidad: si <code>A</code> se reduce a <code>B</code> y <code>A</code> es indecidible, entonces <code>B</code> también lo es. El <strong>teorema de Rice</strong> generaliza el resultado: cualquier propiedad <em>semántica</em> no trivial de los lenguajes recursivamente enumerables es indecidible. Es semántica si depende del lenguaje que reconoce la máquina, no de su código; es no trivial si algunos lenguajes la cumplen y otros no. Por eso no se puede decidir si un programa cualquiera devuelve siempre cero, si termina para toda entrada o si su lenguaje es finito.</p>
+
+<h4>Aplicaciones</h4>
+<ul>
+  <li><strong>Compiladores</strong>: el análisis léxico usa autómatas finitos; el sintáctico, gramáticas libres de contexto y autómatas de pila.</li>
+  <li><strong>Procesamiento de lenguajes naturales</strong>: gramáticas y parsers, con CYK y formalismos más expresivos.</li>
+  <li><strong>Concurrencia</strong>: los protocolos con estado finito se modelan como autómatas y se verifican por productos y equivalencias.</li>
+  <li><strong>Verificación</strong>: la indecidibilidad marca el límite de lo que se puede automatizar; de ahí que se restrinjan los modelos (sistemas finitos, clases decidibles).</li>
+</ul>
+
+<h4>Qué se evalúa</h4>
+<ul>
+  <li>Construir un DFA desde un enunciado y convertir un NFA con la construcción de subconjuntos.</li>
+  <li>Aplicar el lema de bombeo para demostrar no regularidad.</li>
+  <li>Ubicar un lenguaje en la jerarquía de Chomsky y justificarlo.</li>
+  <li>Distinguir decidible de recursivamente enumerable y usar una reducción.</li>
+</ul>
+      `,
+      keyPoints: [
+        "Jerarquía de Chomsky: regular ⊂ libre de contexto ⊂ sensible al contexto ⊂ recursivamente enumerable.",
+        "NFA y DFA son equivalentes; el DFA puede necesitar hasta 2^n estados.",
+        "Lema de bombeo: sirve para demostrar que un lenguaje NO es regular.",
+        "Autómata de pila ≡ gramática libre de contexto; CYK decide pertenencia en O(n³).",
+        "Recursivo = se decide siempre; recursivamente enumerable = se acepta, puede no terminar."
+      ],
+      traps: [
+        "Usar el lema de bombeo para demostrar que un lenguaje sí es regular: solo sirve para refutar.",
+        "Confundir libre de contexto con regular: aⁿbⁿ es libre de contexto pero no regular.",
+        "Creer que las variantes de máquina de Turing (multicinta, no determinista) amplían lo computable."
+      ],
+      resources: [
+        { type: "libro", title: "Introduction to the Theory of Computation", author: "Michael Sipser", note: "Texto base: autómatas, lemas de bombeo, decidibilidad y reducciones.", url: "" },
+        { type: "libro", title: "Automata and Computability", author: "Dexter C. Kozen", note: "Bibliografía básica del curso, muy claro en la construcción de subconjuntos.", url: "" },
+        { type: "libro", title: "Languages and Machines", author: "Thomas A. Sudkamp", note: "Bibliografía básica: gramáticas, jerarquía de Chomsky y computabilidad.", url: "" },
+        { type: "video", title: "18.404J Theory of Computation", author: "MIT OpenCourseWare (Sipser)", note: "El autor del libro explicando autómatas, bombeo e indecidibilidad.", url: "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/" }
+      ],
+      quiz: [
+        { q: "¿Qué reconoce exactamente un autómata de pila?", options: ["Lenguajes regulares", "Lenguajes libres de contexto", "Lenguajes sensibles al contexto", "Todos los lenguajes"], answer: 1, explain: "La pila da memoria ilimitada con acceso al tope, justo lo que necesitan las gramáticas libres de contexto." },
+        { q: "El lema de bombeo se usa para:", options: ["Demostrar que un lenguaje es regular", "Demostrar que un lenguaje no es regular", "Construir un DFA", "Calcular la complejidad de CYK"], answer: 1, explain: "Se supone regular el lenguaje y se llega a una contradicción." },
+        { q: "En la jerarquía de Chomsky, el tipo 0 corresponde a:", options: ["Lenguajes regulares", "Lenguajes libres de contexto", "Lenguajes sensibles al contexto", "Lenguajes recursivamente enumerables"], answer: 3, explain: "Las gramáticas sin restricciones son equivalentes a las máquinas de Turing." },
+        { q: "La diferencia entre un lenguaje recursivo y uno recursivamente enumerable es:", options: ["Ninguna", "Que el recursivo siempre termina y decide; el enumerable puede no terminar si la cadena no pertenece", "Que el enumerable es finito", "Que el recursivo necesita más memoria"], answer: 1, explain: "La máquina que acepta un lenguaje r.e. puede entrar en bucle con entradas que no pertenecen." },
+        { q: "Si un NFA tiene 4 estados, ¿cuántos estados puede tener como máximo el DFA equivalente?", options: ["4", "8", "16", "32"], answer: 2, explain: "La construcción de subconjuntos produce hasta 2^4 = 16 estados." }
+      ]
+    },
+    {
+      id: "fd-m10",
+      title: "Lógica computacional: demostración, programación lógica y verificación",
+      level: "avanzado",
+      hours: 6,
+      objectives: [
+        "Distinguir sintaxis, semántica y sistemas de demostración en el cálculo proposicional y de predicados.",
+        "Analizar la lógica modal con semántica de mundos posibles y sus aplicaciones temporales y epistémicas.",
+        "Programar en lógica con cláusulas definidas y explicar la resolución SLD y la negación por fallo.",
+        "Relacionar la lógica con la complejidad y describir la verificación de modelos y la verificación de programas."
+      ],
+      lesson: `
+<h4>Tres preguntas de la lógica computacional</h4>
+<p>La lógica en computación responde a tres preguntas: qué se puede <strong>demostrar</strong> (sistemas de prueba), qué se puede <strong>computar</strong> (programación lógica) y qué se puede <strong>verificar</strong> (modelos y programas). Las tres se apoyan en las mismas nociones: sintaxis, semántica y consecuencia.</p>
+
+<h4>Cálculo de proposiciones</h4>
+<p>La sintaxis son fórmulas construidas con símbolos, negación, conjunción, disyunción e implicación. La semántica es una asignación de verdad que hace verdaderas o falsas las fórmulas. Una fórmula es <strong>válida</strong> si es verdadera en toda asignación, <strong>satisfacible</strong> si lo es en alguna e <strong>insatisfacible</strong> si no lo es en ninguna. La tabla de verdad tiene <code>2^n</code> filas: el método directo es exponencial.</p>
+<p>Un <strong>sistema de demostración</strong> es un conjunto de axiomas y reglas que produce fórmulas a partir de otras. Se piden dos propiedades:</p>
+<ul>
+  <li><strong>Solidez</strong>: lo que se demuestra es consecuencia lógica.</li>
+  <li><strong>Completitud</strong>: toda consecuencia lógica se puede demostrar.</li>
+</ul>
+<p>Hay varios sistemas equivalentes: axiomático (estilo Hilbert), deducción natural, cálculo de secuentes y <strong>resolución</strong>. La resolución trabaja con cláusulas (disyunciones de literales) y una única regla: de <code>(A ∨ B)</code> y <code>(¬B ∨ C)</code> se deduce <code>(A ∨ C)</code>. Para probar <code>KB ⊨ α</code> se añade <code>¬α</code> y se busca la cláusula vacía. La forma normal conjuntiva se obtiene eliminando implicaciones, moviendo negaciones hacia dentro y distribuyendo.</p>
+<p>La lógica proposicional es decidible: basta recorrer las asignaciones. Pero la validez es <strong>coNP-completa</strong> y la satisfacibilidad es <strong>NP-completa</strong>, como se ve más abajo.</p>
+
+<h4>Cálculo de predicados</h4>
+<p>Añade objetos, predicados, funciones y cuantificadores. La semántica se da en un modelo con un dominio de objetos. Dos hechos importantes:</p>
+<ul>
+  <li>La lógica de primer orden es <strong>indecidible</strong> (Church-Turing), pero es <strong>semidecidible</strong>: si una fórmula es válida, un procedimiento de prueba termina; si no lo es, puede no terminar.</li>
+  <li>Hay fragmentos decidibles: la lógica monádica, la aritmética de Presburger (sin multiplicación) y las lógicas descriptivas usadas en ontologías.</li>
+</ul>
+<p>La unificación calcula la sustitución que hace idénticos dos literales, y con ella la resolución se extiende a primer orden conservando solidez y completitud por refutación.</p>
+
+<h4>Lógica modal</h4>
+<p>La lógica modal añade dos operadores: <strong>necesidad</strong> <code>□φ</code> y <strong>posibilidad</strong> <code>◇φ</code>, con <code>◇φ ≡ ¬□¬φ</code>. La semántica de <strong>mundos posibles</strong> (Kripke) usa una estructura <code>(W, R, V)</code>: un conjunto de mundos, una relación de accesibilidad y una valoración. La cláusula central es:</p>
+<pre><code>□φ es verdadera en w  ⟺  φ es verdadera en todo mundo accesible desde w</code></pre>
+<div class="callout"><div class="ct">De dónde sale la jerarquía de sistemas</div><p>Las propiedades de la relación de accesibilidad se traducen en axiomas: <code>K: □(φ→ψ) → (□φ→□ψ)</code> vale en toda estructura; <code>T: □φ→φ</code> exige reflexividad; <code>4: □φ→□□φ</code>, transitividad; <code>5: ◇φ→□◇φ</code>, simetría o euclidianidad. De ahí los sistemas: <code>K</code>, <code>KT</code>, <code>S4 = KT4</code> y <code>S5 = KT45</code>. No son caprichos: cada axioma es la contrapartida de una propiedad de la relación.</p></div>
+<p>Las lógicas modales especializadas son las que más se usan en computación:</p>
+<table>
+  <tr><th>Lógica</th><th>Qué expresa</th><th>Uso</th></tr>
+  <tr><td>Epistémica</td><td><code>□φ</code>: «el agente sabe que φ»</td><td>Sistemas multiagente, protocolos de conocimiento</td></tr>
+  <tr><td>Temporal lineal (LTL)</td><td>Tiempo como una sucesión de estados</td><td>Propiedades de ejecuciones de un programa</td></tr>
+  <tr><td>Temporal ramificada (CTL)</td><td>Cuantificación sobre caminos</td><td>Verificación de modelos de sistemas reactivos</td></tr>
+  <tr><td>Dinámica</td><td><code>[α]φ</code>: tras ejecutar el programa α, φ</td><td>Razonar sobre programas y corrección</td></tr>
+</table>
+<p>En CTL se combinan cuantificadores de camino (<code>A</code> todos, <code>E</code> alguno) con operadores temporales: <code>AX φ</code> (en todos los siguientes), <code>EX φ</code> (en alguno siguiente), <code>AG φ</code> (siempre en todos los caminos), <code>EF φ</code> (existe un camino que llega a φ), <code>A[φ U ψ]</code> (φ se mantiene hasta que ocurra ψ). Una propiedad típica de un protocolo es <code>AG(petición → AF respuesta)</code>: siempre que hay petición, en todo camino llega una respuesta.</p>
+
+<h4>Verificación de modelos</h4>
+<p>La verificación de modelos comprueba si un sistema finito de estados satisface una fórmula temporal. Se representa el sistema como una estructura de Kripke y se calcula el conjunto de estados donde la fórmula es verdadera, de dentro hacia fuera. La complejidad es <code>O(|M| · |φ|)</code>: lineal en el producto del tamaño del modelo y de la fórmula.</p>
+<p>El problema práctico es la <strong>explosión de estados</strong>: el número de estados crece exponencialmente con el número de componentes concurrentes. Se combate con reducción de orden parcial, abstracción, simetrías y BDD o SAT. Aun así, es una de las técnicas más exitosas de la industria: se usa para verificar hardware y protocolos.</p>
+
+<h4>Programación lógica</h4>
+<p>Un programa lógico es un conjunto de <strong>cláusulas definidas</strong> (de Horn): una cabeza y un cuerpo de objetivos, como <code>abuelo(X,Z) :- padre(X,Y), padre(Y,Z)</code>. La computación es una <strong>resolución SLD</strong>: se parte de la consulta y se resuelve contra las cláusulas, aplicando unificación, hasta llegar a la cláusula vacía. Prolog es su implementación más conocida.</p>
+<p>La semántica tiene dos lecturas: <strong>declarativa</strong> (lo que el programa implica lógicamente) y <strong>procedural</strong> (el orden en que Prolog busca). Que coincidan es una propiedad valiosa, pero no siempre se cumple: el orden de las cláusulas y de los objetivos afecta a la terminación, y la <strong>negación por fallo</strong> (<code>not p</code> se cumple si <code>p</code> no se puede demostrar) no es una negación lógica: puede dar resultados distintos según el orden. Por eso se estratifica el programa para darle sentido. Datalog, un subconjunto sin funciones, siempre termina y se usa en bases de datos deductivas.</p>
+
+<h4>Decidibilidad y complejidad en lógica</h4>
+<table>
+  <tr><th>Problema</th><th>Complejidad</th></tr>
+  <tr><td>SAT (satisfacibilidad proposicional)</td><td>NP-completo (Cook-Levin, 1971)</td></tr>
+  <tr><td>3-SAT</td><td>NP-completo</td></tr>
+  <tr><td>2-SAT</td><td>P (grafo de implicaciones y componentes fuertemente conexas)</td></tr>
+  <tr><td>Horn-SAT</td><td>P (propagación unitaria)</td></tr>
+  <tr><td>Validez proposicional</td><td>coNP-completo</td></tr>
+  <tr><td>Validez en primer orden</td><td>Indecidible (semidecidible)</td></tr>
+</table>
+<p>El <strong>teorema de Cook-Levin</strong> demuestra que SAT es NP-completo construyendo, para cualquier problema en NP y cualquier entrada, una fórmula proposicional que es satisfacible si y solo si existe una computación aceptante de la máquina de Turing no determinista. La fórmula codifica la cinta, el estado y la posición del cabezal en cada paso.</p>
+<div class="callout"><div class="ct">De dónde sale el tamaño de la fórmula</div><p>Si la máquina corre en tiempo <code>p(n)</code>, hay que codificar <code>p(n)</code> configuraciones, cada una con <code>p(n)</code> celdas de cinta y un estado. El número de variables es del orden de <code>p(n)²</code>, polinómico. La reducción es eficiente, y por eso SAT es NP-duro además de estar en NP.</p></div>
+<p>La relación entre lógica y complejidad va más allá: el teorema de Fagin caracteriza NP como la clase de propiedades expresables en lógica existencial de segundo orden. Es el puente entre la teoría de la computación y la teoría de modelos.</p>
+
+<h4>Demostración automática</h4>
+<p>Los demostradores modernos se basan en SAT. El procedimiento <strong>DPLL</strong> combina propagación unitaria, elección de literales y backtracking con retroceso cronológico. Los solvers actuales (<strong>CDCL</strong>) añaden aprendizaje de cláusulas, reinicios y heurísticas de decisión, y resuelven instancias con millones de variables. Para primer orden se usan resolución con unificación, paramodulación y teorías de fondo; para sistemas finitos, la verificación de modelos suele ser más directa que demostrar teoremas.</p>
+
+<h4>Aplicaciones</h4>
+<ul>
+  <li><strong>Verificación de programas</strong>: la lógica de Hoare escribe <code>{P} S {Q}</code> (precondición, programa, poscondición) con invariantes de bucle. La corrección <em>parcial</em> dice que si el programa termina, cumple; la <em>total</em> exige además terminación.</li>
+  <li><strong>Sistemas concurrentes</strong>: propiedades de seguridad («nunca ocurre lo malo») y de vivacidad («tarde o temprano ocurre lo bueno»), equidad y ausencia de interbloqueo, expresadas en lógica temporal.</li>
+  <li><strong>Representación del conocimiento</strong>: lógicas descriptivas con TBox (terminología) y ABox (individuos), que sustentan lenguajes de ontologías como OWL.</li>
+  <li><strong>Lingüística computacional</strong>: gramáticas lógicas, parsing y semántica composicional.</li>
+</ul>
+
+<h4>Qué se evalúa</h4>
+<ul>
+  <li>Probar por resolución y explicar solidez y completitud.</li>
+  <li>Interpretar una fórmula modal en una estructura de Kripke y reconocer el sistema.</li>
+  <li>Escribir un programa lógico y explicar el papel de la unificación y de la negación por fallo.</li>
+  <li>Ubicar SAT, 2-SAT y Horn-SAT en su clase de complejidad y explicar Cook-Levin.</li>
+  <li>Formular una propiedad de un protocolo en CTL.</li>
+</ul>
+      `,
+      keyPoints: [
+        "Resolución: se prueba KB ⊨ α añadiendo ¬α y buscando la cláusula vacía.",
+        "Primer orden: indecidible pero semidecidible; hay fragmentos decidibles.",
+        "Modal: □φ en w si φ en todos los mundos accesibles; los axiomas reflejan propiedades de R.",
+        "SAT es NP-completo (Cook-Levin); 2-SAT y Horn-SAT están en P.",
+        "Verificación de modelos: O(|M|·|φ|), con la explosión de estados como límite práctico.",
+        "Cláusulas de Horn + SLD = programación lógica; la negación por fallo no es lógica."
+      ],
+      traps: [
+        "Creer que la negación por fallo de Prolog equivale a la negación lógica.",
+        "Confundir corrección parcial con total: falta la demostración de terminación.",
+        "Pensar que la lógica de primer orden es decidible: solo lo es en fragmentos restringidos."
+      ],
+      resources: [
+        { type: "libro", title: "Logic in Computer Science", author: "Huth y Ryan", note: "Bibliografía básica: lógica proposicional, de predicados, modal, verificación de modelos y programas.", url: "" },
+        { type: "libro", title: "From Logic Programming to Prolog", author: "K. Apt", note: "Bibliografía básica de programación lógica: cláusulas, SLD y semántica.", url: "" },
+        { type: "libro", title: "Lógica para principiantes", author: "María Manzano", note: "Introducción clara a la lógica de primer orden y a la teoría de modelos.", url: "" },
+        { type: "libro", title: "Computability and Logic", author: "Boolos, Jeffrey y Burgess", note: "Decidibilidad, indecidibilidad y los teoremas límite.", url: "" },
+        { type: "video", title: "Logic and Verification (clases)", author: "Cursos abiertos de métodos formales", note: "Lógica modal, CTL y verificación de modelos con ejemplos.", url: "" }
+      ],
+      quiz: [
+        { q: "¿Qué significa que un sistema de demostración sea completo?", options: ["Que no produce fórmulas falsas", "Que toda consecuencia lógica se puede demostrar en él", "Que siempre termina", "Que usa tablas de verdad"], answer: 1, explain: "La completitud garantiza que no se queda sin demostrar nada que sea consecuencia lógica; la solidez es la propiedad contraria (no demostrar falsedades)." },
+        { q: "En una estructura de Kripke, □φ es verdadera en un mundo w si:", options: ["φ es verdadera en w", "φ es verdadera en algún mundo accesible", "φ es verdadera en todos los mundos accesibles desde w", "w no tiene accesibles"], answer: 2, explain: "La necesidad cuantifica universalmente sobre los mundos accesibles." },
+        { q: "El problema SAT es:", options: ["Decidible en tiempo lineal", "NP-completo", "Indecidible", "coNP-completo"], answer: 1, explain: "Cook-Levin demuestra que es NP-completo; la validez proposicional es coNP-completa." },
+        { q: "¿Por qué 2-SAT está en P y 3-SAT no se sabe?", options: ["Porque 2-SAT tiene menos variables", "Porque 2-SAT se reduce a un problema de alcanzabilidad en un grafo de implicaciones", "Porque 3-SAT es indecidible", "Porque 2-SAT usa Prolog"], answer: 1, explain: "2-SAT se resuelve con implicaciones y componentes fuertemente conexas; 3-SAT es NP-completo." },
+        { q: "La negación por fallo en Prolog se caracteriza por:", options: ["Ser idéntica a la negación lógica", "No ser monótona: el resultado puede depender del orden de las cláusulas", "No existir", "Ser siempre completa"], answer: 1, explain: "not p se cumple si p no se puede demostrar, lo que depende del programa y del orden; por eso se estratifica." }
       ]
     }
   ],

@@ -133,7 +133,7 @@
   <div class="meta">
     <b>Versión:</b> 1.0 &nbsp;·&nbsp; <b>Fecha:</b> 4 de diciembre de 2026<br>
     <b>Tipo de entrega:</b> aplicación web local, sin servidor ni dependencias externas<br>
-    <b>Verificación:</b> 169 comprobaciones automáticas superadas
+    <b>Verificación:</b> 287 comprobaciones automáticas superadas
   </div>
 </div>
 
@@ -166,14 +166,14 @@
 <p class="lead">El proyecto es una aplicación web de estudio que se ejecuta íntegramente en el navegador, sin servidor, sin instalación y sin dependencias externas. Su objetivo es preparar la prueba de conocimientos de una maestría en Ciencias e Ingeniería de la Computación, cubriendo el temario, midiendo el progreso y organizando el estudio diario.</p>
 
 <div class="kpis">
-  <div class="kpi"><div class="k">Disciplinas</div><div class="v">5</div><div class="s">áreas del perfil de egreso</div></div>
-  <div class="kpi"><div class="k">Módulos</div><div class="v">40</div><div class="s">8 por disciplina</div></div>
-  <div class="kpi"><div class="k">Preguntas</div><div class="v">220</div><div class="s">con explicación</div></div>
+  <div class="kpi"><div class="k">Disciplinas</div><div class="v">11</div><div class="s">10 obligatorias + 1 opcional</div></div>
+  <div class="kpi"><div class="k">Módulos</div><div class="v">79</div><div class="s">73 obligatorios + 6 opcionales</div></div>
+  <div class="kpi"><div class="k">Preguntas</div><div class="v">416</div><div class="s">con explicación</div></div>
 </div>
 <div class="kpis">
-  <div class="kpi"><div class="k">Contenido</div><div class="v">210 h</div><div class="s">estimadas de estudio</div></div>
-  <div class="kpi"><div class="k">Teoría</div><div class="v">~29 000</div><div class="s">palabras redactadas</div></div>
-  <div class="kpi"><div class="k">Pruebas</div><div class="v">169</div><div class="s">automáticas</div></div>
+  <div class="kpi"><div class="k">Contenido</div><div class="v">419 h</div><div class="s">388 obligatorias + 31 opcionales</div></div>
+  <div class="kpi"><div class="k">Teoría</div><div class="v">~60 800</div><div class="s">palabras redactadas</div></div>
+  <div class="kpi"><div class="k">Pruebas</div><div class="v">287</div><div class="s">automáticas</div></div>
 </div>
 
 <h3>Qué problema resuelve</h3>
@@ -214,7 +214,7 @@
 <p>Se implementaron dos niveles de comprobación:</p>
 <ul>
   <li><strong>Validador de contenido</strong> ejecutado con Node.js: comprueba identificadores únicos, índices de respuesta dentro de rango, opciones duplicadas o vacías, etiquetas HTML desbalanceadas, campos obligatorios y URLs mal formadas.</li>
-  <li><strong>Autoprueba en navegador real</strong>: 169 comprobaciones que ejercitan la lógica y la interfaz, incluidos clics reales sobre los elementos de la página.</li>
+  <li><strong>Autoprueba en navegador real</strong>: 287 comprobaciones que ejercitan la lógica y la interfaz, incluidos clics reales sobre los elementos de la página.</li>
 </ul>
 
 <h3>Fase 6 — Iteración guiada por los fallos</h3>
@@ -368,7 +368,7 @@ modulo {
 <p>Resume el estado: progreso global, promedio de quizzes, horas pendientes, cuenta atrás, siguiente paso recomendado, prioridad de repaso, recordatorios próximos, último simulacro y progreso por disciplina. Si no hay fecha de prueba configurada, ofrece el formulario para fijarla en el propio panel.</p>
 
 <h3>6.2. Progreso</h3>
-<p>Cada módulo vale 100 puntos: 50 por marcar la lección como leída o dominada y 50 por aprobar su quiz con 70 % o más. El progreso global es la media de los 40 módulos. La elección del umbral y del reparto es una decisión de diseño explícita: leer sin evaluarse no demuestra dominio, y evaluarse sin haber leído no es estudio.</p>
+<p>Cada módulo vale 100 puntos: 50 por marcar la lección como leída o dominada y 50 por aprobar su quiz con 70 % o más. El progreso global es la media de los 73 módulos obligatorios; los 6 opcionales se evalúan aparte y no alteran esa media. La elección del umbral y del reparto es una decisión de diseño explícita: leer sin evaluarse no demuestra dominio, y evaluarse sin haber leído no es estudio.</p>
 
 <h3>6.3. Ruta de estudio</h3>
 <p>Ordena los módulos por nivel (base → intermedio → avanzado) y muestra el plan estimado: horas pendientes, semanas disponibles y ritmo semanal necesario, con aviso cuando el ritmo declarado no alcanza.</p>
@@ -380,7 +380,10 @@ modulo {
 <p>Presenta las preguntas del banco del módulo con las opciones mezcladas en cada intento. La mezcla obliga a remapear el índice de la respuesta correcta, lo que se hace en una única función compartida para que no existan dos implementaciones distintas. Corrige tras cada pregunta, explica el resultado y registra el intento al finalizar.</p>
 
 <h3>6.6. Simulacro</h3>
-<p>Examen que cruza las cinco disciplinas. Configurable en número de preguntas, tiempo límite y alcance. Por defecto prioriza los módulos débiles mediante muestreo ponderado. No revela respuestas hasta entregar, permite navegar libremente, marcar preguntas para revisar y borrar respuestas. Al entregar, registra el resultado y ofrece repetir solo las preguntas falladas.</p>
+<p><strong>Exámenes modelo.</strong> Seis exámenes fijos y reproducibles definidos en <code>data/modelos.js</code>: cinco de <strong>60 preguntas</strong> (un diagnóstico sin límite de tiempo para medir el ritmo real, tres modelos de 90 minutos con sesgos distintos y una prueba de 180 minutos con las condiciones del examen) y un <strong>examen de resistencia</strong> de 120 preguntas con tope de 3 horas que cubre los 73 módulos obligatorios, pensado para medir cuántas preguntas se alcanzan a responder en el tiempo real. La selección usa un generador determinista (mulberry32) sobre las preguntas de los módulos obligatorios, con reparto por disciplina mediante mayor resto proporcional a las horas y reparto posterior <em>por módulo</em>, de modo que cada examen cubre entre 54 y 60 módulos distintos de los 73 obligatorios. Nunca incluye módulos opcionales; solo varía el orden de las opciones.</p>
+<p><strong>Análisis de ritmo.</strong> El simulacro cronometra el tiempo de cada pregunta. El resultado muestra tiempo total, segundos por pregunta, la proyección de cuántas preguntas se responderían en 3 horas y las cinco preguntas más costosas con enlace para repasarlas. Durante el examen se muestra el ritmo en vivo junto al cronómetro, y el historial guarda los segundos por pregunta de cada intento.</p>
+<p><strong>Evolución por examen modelo.</strong> Evaluaciones agrupa los intentos del mismo modelo y calcula primera nota, última, mejor, diferencia en puntos y ritmo de cada intento, con el ritmo actual y el mejor. Permite distinguir una mejora real de una simple memorización del examen.</p>
+<p><strong>Examen configurable.</strong> Cruza todas las disciplinas con número de preguntas, tiempo límite y alcance a elección. Por defecto prioriza los módulos débiles mediante muestreo ponderado. No revela respuestas hasta entregar, permite navegar libremente, marcar preguntas para revisar y borrar respuestas. Al entregar, registra el resultado y ofrece repetir solo las preguntas falladas.</p>
 
 <h3>6.7. Evaluaciones</h3>
 <p>Historial de quizzes y simulacros, promedio global, desglose por disciplina, módulos pendientes de evaluar y eliminación de intentos concretos.</p>
@@ -459,7 +462,7 @@ indice_correcto = posicion de la opcion que era correcta tras barajar</pre>
 <h2>8. Verificación y control de calidad</h2>
 
 <h3>8.1. Validación del contenido</h3>
-<p>Herramienta ejecutable con <code>node tools/validate.js</code>. Comprueba, para las 40 lecciones y 220 preguntas:</p>
+<p>Herramienta ejecutable con <code>node tools/validate.js</code>. Comprueba, para las 79 lecciones y 416 preguntas:</p>
 <ul>
   <li>Identificadores de disciplina y módulo únicos.</li>
   <li>Que el índice de la respuesta correcta exista y esté dentro del rango de opciones.</li>
@@ -468,10 +471,10 @@ indice_correcto = posicion de la opcion que era correcta tras barajar</pre>
   <li>Que cada módulo tenga nivel válido, horas positivas, objetivos, puntos clave, errores frecuentes y recursos.</li>
   <li>Que las URLs citadas sean absolutas y bien formadas.</li>
 </ul>
-<p>Salida actual: 5 disciplinas, 40 módulos, 220 preguntas, 178 recursos, 210 horas. Sin errores.</p>
+<p>Salida actual: 11 disciplinas, 79 módulos, 416 preguntas, 335 recursos, 419 horas (388 obligatorias) y 5 exámenes modelo. Sin errores.</p>
 
 <h3>8.2. Autoprueba en navegador real</h3>
-<p>La página <code>tools/selftest.html</code> ejecuta 169 comprobaciones dentro de un navegador y muestra el resultado en pantalla. Se agrupan en cuatro clases:</p>
+<p>La página <code>tools/selftest.html</code> ejecuta 287 comprobaciones dentro de un navegador y muestra el resultado en pantalla. Se agrupan en cuatro clases:</p>
 <table>
   <tr><th>Clase</th><th>Qué comprueba</th><th>Ejemplos</th></tr>
   <tr><td>Lógica</td><td>Cálculos y reglas del dominio</td><td>Progreso 0/50/100; corrección de quizzes; reparto del horario; prioridad de repaso; estadísticas de simulacro.</td></tr>
@@ -529,7 +532,7 @@ indice_correcto = posicion de la opcion que era correcta tras barajar</pre>
 </table>
 
 <h3>El compromiso de tiempo, cuantificado</h3>
-<p>Con una prueba a 87 días y 3 horas diarias, hay 261 horas disponibles. El temario estima 210 horas, lo que exige dedicar el 80 % del tiempo a contenido nuevo y deja poco margen para el repaso. La aplicación no esconde esta tensión: el horario muestra el margen, avisa cuando es negativo y propone alternativas. Si la fecha fuera a finales de marzo, la disponibilidad subiría a unas 351 horas y el margen sería holgado.</p>
+<p>Con la fecha oficial del 8 de abril de 2027 hay 117 días: 100 de contenido y 17 domingos de repaso. A 3 horas diarias la capacidad es de 300 horas y el temario obligatorio estima 388, de modo que faltan 88 horas. El valor por defecto se fijó en 4 horas diarias (28 h/semana): 400 horas de capacidad y 12 de margen, ya sin holgura. Los 31 h de módulos opcionales quedan fuera del plan y del simulacro. La aplicación no esconde la tensión: el horario muestra el margen, avisa cuando es negativo y enumera los módulos que no caben. Si la fecha o el ritmo cambian, el plan se recalcula.</p>
 </div>
 
 <!-- ================= 11 ================= -->
@@ -570,7 +573,7 @@ indice_correcto = posicion de la opcion que era correcta tras barajar</pre>
 <h3>Verificación tras cualquier cambio</h3>
 <pre>node tools/validate.js          # integridad del contenido
 node --check js/*.js            # sintaxis
-# abrir tools/selftest.html      # 169 comprobaciones en navegador</pre>
+# abrir tools/selftest.html      # 287 comprobaciones en navegador</pre>
 </div>
 
 <!-- ================= 13 ================= -->
@@ -579,13 +582,14 @@ node --check js/*.js            # sintaxis
 
 <table>
   <tr><th>Métrica</th><th>Valor</th></tr>
-  <tr><td>Disciplinas</td><td>5</td></tr>
-  <tr><td>Módulos</td><td>40 (8 por disciplina)</td></tr>
-  <tr><td>Preguntas de evaluación</td><td>220</td></tr>
-  <tr><td>Palabras de teoría</td><td>≈ 28 700</td></tr>
-  <tr><td>Horas de contenido estimadas</td><td>210</td></tr>
-  <tr><td>Recursos bibliográficos citados</td><td>178</td></tr>
-  <tr><td>Comprobaciones automáticas</td><td>169, todas superadas</td></tr>
+  <tr><td>Disciplinas</td><td>6</td></tr>
+  <tr><td>Módulos</td><td>79 (73 obligatorios + 6 opcionales)</td></tr>
+  <tr><td>Preguntas de evaluación</td><td>416</td></tr>
+  <tr><td>Palabras de teoría</td><td>≈ 60 800</td></tr>
+  <tr><td>Horas de contenido estimadas</td><td>419 (388 obligatorias)</td></tr>
+  <tr><td>Recursos bibliográficos citados</td><td>335</td></tr>
+  <tr><td>Exámenes modelo</td><td>6 (cinco de 60 preguntas y uno de resistencia de 120)</td></tr>
+  <tr><td>Comprobaciones automáticas</td><td>287, todas superadas</td></tr>
   <tr><td>Vistas de la aplicación</td><td>11</td></tr>
   <tr><td>Archivos JavaScript</td><td>9</td></tr>
   <tr><td>Dependencias de terceros</td><td>0</td></tr>
@@ -596,7 +600,7 @@ node --check js/*.js            # sintaxis
 <h3>Estado de la entrega</h3>
 <div class="callout ok">
   <div class="ct">Verificado</div>
-  <p>Contenido íntegro, sintaxis correcta en todos los archivos, 169 comprobaciones superadas en navegador real, renderizado comprobado en tema claro y oscuro, escritorio y móvil.</p>
+  <p>Contenido íntegro, sintaxis correcta en todos los archivos, 287 comprobaciones superadas en navegador real, renderizado comprobado en tema claro y oscuro, escritorio y móvil.</p>
 </div>
 
 <h3>Sobre este documento</h3>

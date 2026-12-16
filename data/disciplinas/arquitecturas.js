@@ -20,7 +20,9 @@ window.CURRICULUM.disciplines.push({
     { title: "Memoria virtual", detail: "Paginación, tablas multinivel, TLB y reemplazo. El mecanismo que hace posible todo lo demás." },
     { title: "Almacenamiento y E/S", detail: "Latencia de disco, SSD, RAID y DMA. Dónde se pierde el rendimiento cuando el problema es de datos." },
     { title: "Sincronización a escala", detail: "Atómicas, barreras de memoria, NUMA y por qué el rendimiento puede decrecer al añadir procesadores." },
-    { title: "Tendencias y seguridad", detail: "Muros de potencia y memoria, silicio oscuro, aceleradores y canales laterales microarquitectónicos." }
+    { title: "Tendencias y seguridad", detail: "Muros de potencia y memoria, silicio oscuro, aceleradores y canales laterales microarquitectónicos." },
+    { title: "Máquinas de estados y microprogramación", detail: "Diseño de la unidad de control, cartas ASM y un procesador CISC de 8 bits. El lado de diseño del programa oficial." },
+    { title: "RISC, pipeline clásico y taxonomía paralela", detail: "El pipeline de 5 etapas con sus riesgos, la filosofía RISC y las arquitecturas de Flynn con sus redes de interconexión." }
   ],
   modules: [
     {
@@ -676,6 +678,211 @@ es un canal de informacion observable desde el software.</code></pre>
         { q: "¿Por qué la mitigación de Spectre y Meltdown tiene coste de rendimiento?", options: ["Porque consume memoria", "Porque aislar tablas de páginas, vaciar predictores y serializar operaciones elimina parte del solapamiento especulativo del que depende el rendimiento", "Porque requiere más disco", "Porque desactiva la memoria virtual"], answer: 1, explain: "La especulación y la predicción son precisamente las fuentes del rendimiento moderno; protegerse de sus fugas cuesta ciclos." },
         { q: "¿Cuál es el argumento central sobre los canales laterales microarquitectónicos?", options: ["Son evitables con buen software", "Cualquier optimización invisible a nivel arquitectónico puede crear una dependencia observable entre datos secretos y tiempo de ejecución", "Solo afectan a procesadores antiguos", "Son un problema exclusivo de la nube"], answer: 1, explain: "El canal es el propio estado microarquitectónico (caché, predictor, buffers), que comparte recursos entre contextos." },
         { q: "¿Por qué la heterogeneidad de núcleos tiene sentido tras el fin del escalado de frecuencia?", options: ["Porque los núcleos pequeños son más baratos", "Porque el objetivo pasa a ser el rendimiento por vatio: núcleos grandes para latencia y pequeños para eficiencia", "Porque simplifica el sistema operativo", "Porque permite más frecuencia"], answer: 1, explain: "Cuando la potencia es el recurso escaso, la métrica de diseño deja de ser el rendimiento bruto y pasa a ser el rendimiento por vatio consumido." }
+      ]
+    },
+    {
+      id: "arq-m9",
+      title: "Máquinas de estados, microprogramación y diseño de un procesador CISC",
+      level: "intermedio",
+      hours: 5,
+      objectives: [
+        "Modelar una unidad de control como máquina de estados finitos y elegir su forma de direccionamiento.",
+        "Leer y construir una carta ASM que describa una secuencia de control.",
+        "Comparar control cableado y microprogramado, y calcular el tamaño de un microprograma.",
+        "Describir el ciclo de instrucción de un procesador CISC de 8 bits y el papel de las interrupciones."
+      ],
+      lesson: `
+<h4>El problema: quién manda en el camino de datos</h4>
+<p>Un procesador tiene dos mitades. El <strong>camino de datos</strong> contiene los recursos que hacen el trabajo: registros, ALU, memorias, buses. La <strong>unidad de control</strong> decide, ciclo a ciclo, qué señales se activan para que esos recursos hagan lo correcto. Diseñar el control es diseñar la secuencia: en qué orden se leen operandos, se opera, se escribe el resultado y se actualiza el contador de programa.</p>
+<p>La unidad de control es, en esencia, una <strong>máquina de estados finitos</strong> (FSM). Sus entradas son el código de operación, las banderas y las señales de interrupción; sus salidas son las señales de control; su estado es «en qué punto de la instrucción estoy».</p>
+
+<h4>Moore, Mealy y la forma del estado</h4>
+<ul>
+  <li><strong>Moore</strong>: la salida depende solo del estado. Es más fácil de razonar y de temporizar, pero reacciona un ciclo más tarde.</li>
+  <li><strong>Mealy</strong>: la salida depende del estado y de la entrada actual. Responde antes, a costa de caminos combinacionales más largos.</li>
+</ul>
+<p>Un estado se codifica con <code>n</code> bits, lo que permite hasta <code>2^n</code> estados. El programa oficial distingue tres formas de direccionar el estado:</p>
+<table>
+  <tr><th>Direccionamiento</th><th>Cómo se calcula el próximo estado</th><th>Ventaja</th><th>Coste</th></tr>
+  <tr><td>Por trayectoria</td><td>Un contador avanza por la secuencia prevista</td><td>Simple y rápido para secuencias fijas</td><td>Poco flexible ante saltos</td></tr>
+  <tr><td>Entrada-estado</td><td>La dirección es la concatenación de estado y entradas, y se consulta una memoria</td><td>Muy flexible: cualquier transición es una entrada de tabla</td><td>Memoria grande: <code>2^(n+e)</code> palabras</td></tr>
+  <tr><td>Implícito</td><td>Un contador más lógica combinacional que lo carga o lo incrementa</td><td>Compromiso entre ambos</td><td>Lógica de salto más compleja</td></tr>
+</table>
+<p>Ejemplo de tamaño. Con 5 bits de estado y 8 bits de entrada, el direccionamiento entrada-estado exige <code>2^(5+8) = 8192</code> palabras de memoria de control. Por eso se usa solo cuando la flexibilidad lo justifica; en la práctica se combina con direccionamiento implícito.</p>
+
+<h4>Cartas ASM</h4>
+<p>Una carta ASM (Algorithmic State Machine) describe el control con tres bloques: <strong>estado</strong> (rectángulo, acciones incondicionales), <strong>decisión</strong> (rombo, una condición) y <strong>salida condicional</strong> (óvalo, acción que ocurre si se cumple la condición). El conjunto de bloques entre dos estados se ejecuta en un ciclo. Las cartas ASM son el puente entre el diagrama de estados y el circuito: cada bloque es una fila del microprograma o una rama de la lógica de próximo estado.</p>
+<p>Ejemplo clásico: multiplicar por sumas sucesivas. El estado inicial carga el multiplicando y pone el acumulador en cero; un bucle comprueba el bit menos significativo del multiplicador, suma si procede, desplaza y decrementa el contador; cuando el contador llega a cero, termina. La carta deja explícito que el bucle tiene tres estados y una decisión.</p>
+
+<h4>Control cableado y microprogramado</h4>
+<p>Hay dos formas de construir la unidad de control:</p>
+<ul>
+  <li><strong>Cableado</strong> (<em>hardwired</em>): lógica combinacional y secuencial que genera las señales. Es rápido, pero cambiar la secuencia exige rediseñar el circuito.</li>
+  <li><strong>Microprogramado</strong>: cada instrucción se descompone en <strong>microoperaciones</strong>, y cada palabra de la memoria de control indica qué señales activar. Cambiar el repertorio equivale a reescribir el microprograma.</li>
+</ul>
+<p>La microinstrucción puede codificarse de dos maneras:</p>
+<table>
+  <tr><th></th><th>Horizontal</th><th>Vertical</th></tr>
+  <tr><td>Codificación</td><td>Un bit por señal de control</td><td>Campos codificados con decodificador</td></tr>
+  <tr><td>Ancho</td><td>Igual al número de señales (muy ancho)</td><td><code>⌈log2(n.º de microoperaciones)⌉</code> por campo</td></tr>
+  <tr><td>Ventaja</td><td>Máximo paralelismo, sin decodificar</td><td>Microprograma compacto</td></tr>
+  <tr><td>Coste</td><td>Memoria grande</td><td>Decodificación añade retardo</td></tr>
+</table>
+<div class="callout"><div class="ct">De dónde sale el tamaño</div><p>Con 40 señales de control independientes, la microinstrucción horizontal mide 40 bits. En vertical, si se agrupan en campos, cada campo necesita <code>⌈log2(k)⌉</code> bits para <code>k</code> microoperaciones posibles. Un microprograma de 256 microinstrucciones ocupa <code>256 × 40 bits = 10 240 bits = 1280 bytes</code> en horizontal; en vertical, bastante menos, a cambio del decodificador. La elección es un compromiso entre memoria y velocidad, no una verdad absoluta.</p></div>
+<p>Es habitual la solución mixta: campos verticales para grupos de señales que nunca se activan a la vez y bits horizontales para las que sí.</p>
+
+<h4>Componentes básicos de un procesador</h4>
+<ul>
+  <li><strong>Unidad de control</strong>: genera las señales a partir del estado y del código de operación.</li>
+  <li><strong>Unidad aritmético-lógica (ALU)</strong>: suma, resta, operaciones lógicas y desplazamientos.</li>
+  <li><strong>Registros internos</strong>: acumulador, registros de trabajo, registro de instrucción.</li>
+  <li><strong>Contador de programa (PC)</strong>: dirección de la siguiente instrucción.</li>
+  <li><strong>Registro de estado o banderas</strong>: cero, acarreo, signo, desbordamiento. El control las consulta para decidir saltos.</li>
+  <li><strong>Control de interrupciones</strong>: detecta peticiones, guarda el contexto y salta a la rutina de servicio.</li>
+</ul>
+
+<h4>El ciclo de instrucción y un CISC de 8 bits</h4>
+<p>Toda instrucción pasa por las mismas fases: <strong>búsqueda</strong> (leer la instrucción apuntada por el PC), <strong>decodificación</strong> (interpretar el código de operación y los modos de direccionamiento), <strong>ejecución</strong> (operar, posiblemente en varios ciclos) y <strong>escritura</strong> (guardar el resultado y actualizar banderas y PC).</p>
+<p>Cada fase se descompone en microoperaciones. Si cada microoperación ocupa un ciclo, una instrucción con 5 microoperaciones tarda 5 ciclos: es la base del cálculo de CPI del módulo 1.</p>
+<p>Un procesador CISC de 8 bits como el 6811 tiene acumuladores, varios modos de direccionamiento (inmediato, directo, indexado, extendido, inherente) y un repertorio amplio de instrucciones. Esa variedad se implementa con microcódigo porque construirla con lógica cableada sería enorme y rígida. El precio es que las instrucciones complejas tardan muchos ciclos: la misma razón por la que los procesadores modernos, al encontrarse con instrucciones CISC, las descomponen en microoperaciones parecidas a RISC.</p>
+
+<h4>Interrupciones</h4>
+<p>Una interrupción suspende el programa, guarda el contexto (PC, registro de estado y, si hace falta, registros) y ejecuta una rutina de servicio. Al terminar, restaura el contexto y continúa. La prioridad y el enmascaramiento deciden qué interrupciones se atienden y cuáles se postergan. En el examen suele preguntarse por el orden: <strong>terminar la instrucción en curso</strong>, guardar el contexto y saltar; no se abandona una instrucción a medias.</p>
+
+<h4>Qué se evalúa</h4>
+<ul>
+  <li>Dibujar la FSM de una secuencia de control y calcular cuántos estados necesita.</li>
+  <li>Calcular el tamaño de la memoria de control en horizontal y en vertical.</li>
+  <li>Explicar el ciclo de instrucción y contar ciclos de una instrucción dada.</li>
+  <li>Justificar por qué un CISC usa microcódigo y un RISC suele usar control cableado.</li>
+</ul>
+      `,
+      keyPoints: [
+        "La unidad de control es una FSM: estado = punto de la instrucción; entradas = opcode, banderas, interrupciones.",
+        "Moore depende solo del estado; Mealy depende de estado y entrada.",
+        "Direccionamiento por trayectoria, entrada-estado e implícito: flexibilidad frente a tamaño.",
+        "Horizontal: un bit por señal; vertical: campos codificados con decodificador.",
+        "CISC implementa su repertorio con microcódigo, a costa de más ciclos por instrucción."
+      ],
+      traps: [
+        "Confundir microoperación (una acción de un ciclo) con instrucción (varias microoperaciones).",
+        "Creer que el control microprogramado es más rápido: es más flexible, no más rápido.",
+        "Pensar que una interrupción abandona la instrucción en curso: primero se termina."
+      ],
+      resources: [
+        { type: "libro", title: "Computer System Architecture", author: "M. Morris Mano", note: "Referencia clásica de la bibliografía oficial: control, microprogramación y diseño de procesadores.", url: "" },
+        { type: "libro", title: "Computer Engineering: Hardware Design", author: "M. Morris Mano", note: "Diseño de máquinas de estados, secuenciadores y unidades de control.", url: "" },
+        { type: "libro", title: "Microprogrammed State Machine Design", author: "Michel A. Lynch", note: "Microprogramación y máquinas de estados aplicadas al diseño.", url: "" },
+        { type: "libro", title: "Computer Organization and Design", author: "Patterson y Hennessy", note: "Capítulo de la unidad de control, con la comparación cableado/microprogramado.", url: "" }
+      ],
+      quiz: [
+        { q: "Una máquina de estados con 6 bits de estado puede representar hasta:", options: ["6 estados", "12 estados", "36 estados", "64 estados"], answer: 3, explain: "n bits permiten 2^n estados; 2^6 = 64." },
+        { q: "En el direccionamiento entrada-estado, la dirección del próximo estado se forma con:", options: ["Solo el estado actual", "El estado actual y las entradas", "Solo las entradas", "El contador de programa"], answer: 1, explain: "Se concatenan estado y entradas y se consulta una memoria de control." },
+        { q: "Con 40 señales de control, una microinstrucción horizontal necesita:", options: ["6 bits", "20 bits", "40 bits", "80 bits"], answer: 2, explain: "En horizontal hay un bit por señal, sin codificar." },
+        { q: "Una microinstrucción vertical se caracteriza por:", options: ["Ser más ancha que la horizontal", "Codificar las señales en campos con decodificador", "No necesitar memoria", "Eliminar las banderas"], answer: 1, explain: "Los campos codificados reducen el ancho a costa de añadir decodificación." },
+        { q: "Al atender una interrupción, lo primero es:", options: ["Abandonar la instrucción en curso", "Terminar la instrucción en curso y guardar el contexto", "Limpiar la memoria", "Reiniciar el PC"], answer: 1, explain: "Se completa la instrucción actual para no dejar el estado inconsistente y después se guarda el contexto." },
+        { q: "Una instrucción se descompone en 6 microoperaciones y cada una ocupa un ciclo. ¿Cuántos ciclos tarda?", options: ["1", "3", "6", "12"], answer: 2, explain: "El tiempo en ciclos es el número de microoperaciones cuando cada una consume un ciclo." }
+      ]
+    },
+    {
+      id: "arq-m10",
+      title: "RISC, pipeline clásico y organización paralela",
+      level: "intermedio",
+      hours: 5,
+      objectives: [
+        "Contrastar la filosofía RISC y la CISC y explicar por qué el pipeline favorece a RISC.",
+        "Describir el pipeline de 5 etapas y calcular su speedup con y sin riesgos.",
+        "Identificar riesgos estructurales, de datos y de control, y sus soluciones.",
+        "Clasificar arquitecturas paralelas con la taxonomía de Flynn y comparar redes de interconexión."
+      ],
+      lesson: `
+<h4>RISC frente a CISC</h4>
+<p>La discusión clásica del área es una elección de diseño. <strong>CISC</strong> apuesta por instrucciones potentes y pocas: una instrucción puede hacer varias operaciones y acceder a memoria, y el repertorio se implementa con microcódigo. <strong>RISC</strong> apuesta por instrucciones simples, de longitud fija y una sola operación, con arquitectura <em>load/store</em>: solo las instrucciones de carga y almacenamiento tocan la memoria, y el resto opera entre registros.</p>
+<table>
+  <tr><th></th><th>CISC</th><th>RISC</th></tr>
+  <tr><td>Instrucciones</td><td>Complejas, longitud variable</td><td>Simples, longitud fija</td></tr>
+  <tr><td>Memoria</td><td>Muchas instrucciones la acceden</td><td>Solo load/store</td></tr>
+  <tr><td>Control</td><td>Microprogramado</td><td>Cableado</td></tr>
+  <tr><td>Registros</td><td>Pocos</td><td>Muchos</td></tr>
+  <tr><td>Ventaja</td><td>Densidad de código</td><td>Pipeline sencillo y eficiente</td></tr>
+</table>
+<p>La razón profunda: un pipeline funciona bien cuando todas las instrucciones tienen las mismas etapas y la misma duración. Las instrucciones complejas de un CISC rompen esa regularidad. Los procesadores modernos son híbridos: aceptan el repertorio CISC para compatibilidad, pero lo traducen a microoperaciones simples, que es exactamente lo que proponía RISC.</p>
+
+<h4>El pipeline de 5 etapas</h4>
+<pre><code>IF  Instruction Fetch
+ID  Instruction Decode / Register Read
+EX  Execute / Address calculation
+MEM Memory access
+WB  Write Back</code></pre>
+<p>Sin pipeline, una instrucción tarda <code>k</code> etapas de duración <code>t</code>: <code>T = k·t</code>. Con pipeline ideal, una instrucción nueva entra en cada ciclo y el throughput es <code>1/t</code> por instrucción. Para <code>n</code> instrucciones:</p>
+<pre><code>T_pipeline = (k + n − 1) · t
+Speedup    = n·k·t / ((k + n − 1)·t) = n·k / (k + n − 1)</code></pre>
+<div class="callout"><div class="ct">De dónde sale el límite k</div><p>El término <code>k − 1</code> es el coste de llenado y vaciado del pipeline: la primera instrucción tarda <code>k</code> ciclos en salir y la última entra cuando ya no hay más. Cuando <code>n</code> crece, ese coste se diluye y el speedup tiende a <code>k</code>, el número de etapas. Con <code>k = 5</code> y <code>n = 1000</code>: <code>5000/1004 ≈ 4,98</code>. El límite no es la tecnología: es la estructura.</p></div>
+<p>El pipeline no reduce la latencia de una instrucción (sigue tardando <code>k·t</code>); aumenta el <strong>throughput</strong>. Esa distinción es una pregunta clásica de examen.</p>
+
+<h4>Riesgos y cómo se resuelven</h4>
+<ul>
+  <li><strong>Estructurales</strong>: dos etapas necesitan el mismo recurso (por ejemplo, una sola memoria para instrucciones y datos). Se resuelven duplicando recursos (cachés separadas) o con paradas.</li>
+  <li><strong>De datos</strong>: una instrucción necesita un resultado que aún no se ha escrito. El caso típico es <code>RAW</code> (leer después de escribir). Se resuelven con <strong>forwarding</strong> (adelantar el resultado desde la salida de la ALU) o con paradas.</li>
+  <li><strong>De control</strong>: no se sabe qué instrucción sigue hasta resolver un salto. Se resuelven con predicción, con ejecución especulativa o con <em>delay slots</em>.</li>
+</ul>
+<p>El caso canónico de datos es la <strong>carga seguida de uso</strong>: el dato no está disponible hasta después de MEM, así que el forwarding no basta y hace falta una parada de un ciclo. El caso de control: si el salto se resuelve en ID con hardware adicional, la penalización es de un ciclo; si se resuelve en EX, de dos. Esas penalizaciones se suman al CPI.</p>
+<p>Ejemplo de cálculo. Un programa con 20 % de cargas que provocan una parada cada una y 15 % de saltos con penalización de 2 ciclos:</p>
+<pre><code>CPI = 1 + 0,20×1 + 0,15×2 = 1,50</code></pre>
+<p>El speedup frente a la versión sin pipeline (CPI = 5) es <code>5/1,5 ≈ 3,33</code>, no 5. Los riesgos se comen un tercio del beneficio teórico, y por eso la predicción de saltos es tan importante en los procesadores reales.</p>
+
+<h4>Taxonomía de Flynn</h4>
+<table>
+  <tr><th>Categoría</th><th>Flujo de instrucciones / datos</th><th>Ejemplo</th></tr>
+  <tr><td>SISD</td><td>Una instrucción, un dato</td><td>Procesador mononúcleo clásico</td></tr>
+  <tr><td>SIMD</td><td>Una instrucción, muchos datos</td><td>Procesadores vectoriales, extensiones multimedia, GPU</td></tr>
+  <tr><td>MISD</td><td>Muchas instrucciones, un dato</td><td>Poco frecuente; se cita en tolerancia a fallos</td></tr>
+  <tr><td>MIMD</td><td>Muchas instrucciones, muchos datos</td><td>Multicore, clústeres, sistemas distribuidos</td></tr>
+</table>
+<p>SIMD explota el paralelismo de datos: la misma operación sobre un vector. MIMD explota el paralelismo de tareas: cada procesador ejecuta su propio flujo. La GPU actual es un caso especial de SIMD con miles de hilos agrupados (<em>SIMT</em>): un mismo programa sobre muchos datos, con divergencia gestionada por grupos.</p>
+
+<h4>Redes de interconexión</h4>
+<p>Con muchos procesadores, la red que los une decide el coste de comunicar:</p>
+<table>
+  <tr><th>Red</th><th>N.º de conmutadores</th><th>Propiedad</th></tr>
+  <tr><td>Bus único</td><td>1</td><td>Barato; la contención limita el escalado</td></tr>
+  <tr><td>Matriz de barras (crossbar)</td><td><code>n²</code></td><td>No bloqueante; coste cuadrático</td></tr>
+  <tr><td>Multietapa (omega)</td><td><code>(n/2)·log2(n)</code></td><td>Coste bajo; puede bloquear</td></tr>
+</table>
+<p>Ejemplo con <code>n = 64</code> procesadores: la crossbar necesita <code>64² = 4096</code> conmutadores; una red omega necesita <code>(64/2) × log2(64) = 32 × 6 = 192</code>. Veintiuna veces menos, a cambio de aceptar bloqueos internos. Ésa es la tensión central del diseño de redes de interconexión.</p>
+
+<h4>Qué se evalúa</h4>
+<ul>
+  <li>Comparar RISC y CISC y relacionarlo con la facilidad de pipeline.</li>
+  <li>Calcular el speedup del pipeline con la fórmula y con riesgos.</li>
+  <li>Identificar el tipo de riesgo y la solución adecuada.</li>
+  <li>Clasificar una máquina en la taxonomía de Flynn y calcular el coste de una red.</li>
+</ul>
+      `,
+      keyPoints: [
+        "RISC favorece el pipeline por instrucciones simples, fijas y load/store.",
+        "Speedup del pipeline: n·k/(k+n−1); tiende a k etapas.",
+        "El pipeline mejora el throughput, no la latencia de una instrucción.",
+        "RAW se resuelve con forwarding o paradas; el salto, con predicción.",
+        "Flynn: SIMD paraleliza datos; MIMD, tareas. Crossbar n² frente a omega (n/2)log2 n."
+      ],
+      traps: [
+        "Decir que el pipeline reduce la latencia de una instrucción: reduce el tiempo por instrucción en régimen estable.",
+        "Olvidar sumar las paradas al CPI al calcular el speedup real.",
+        "Confundir paralelismo de datos (SIMD) con paralelismo de tareas (MIMD)."
+      ],
+      resources: [
+        { type: "libro", title: "Computer Organization and Design", author: "Patterson y Hennessy", note: "El pipeline de 5 etapas, riesgos y soluciones con ejemplos numéricos.", url: "" },
+        { type: "libro", title: "Computer Architecture: A Quantitative Approach", author: "Hennessy y Patterson", note: "Apéndices de pipeline y taxonomía de arquitecturas paralelas.", url: "" },
+        { type: "libro", title: "Computer System Architecture", author: "M. Morris Mano", note: "Bibliografía oficial del curso: organización y arquitecturas paralelas.", url: "" },
+        { type: "video", title: "Computer Architecture (clases)", author: "Onur Mutlu, ETH Zürich", note: "Sesiones de pipeline, riesgos y predicción con diagramas.", url: "https://www.youtube.com/playlist?list=PL5Q2soXY2Zi9OhoVQBXYFIZywZXCPl4M_" }
+      ],
+      quiz: [
+        { q: "¿Qué caracteriza a una arquitectura load/store?", options: ["Que todas las instrucciones acceden a memoria", "Que solo las instrucciones de carga y almacenamiento acceden a memoria", "Que no tiene registros", "Que usa microcódigo"], answer: 1, explain: "El resto de operaciones trabaja entre registros, lo que simplifica las etapas del pipeline." },
+        { q: "Con k = 5 etapas y n = 1000 instrucciones, el speedup ideal del pipeline es aproximadamente:", options: ["5,00", "4,98", "3,33", "1,00"], answer: 1, explain: "n·k/(k+n−1) = 5000/1004 ≈ 4,98; el coste de llenado explica la pequeña diferencia." },
+        { q: "El riesgo de datos RAW se resuelve típicamente con:", options: ["Duplicar la memoria", "Forwarding o paradas", "Predicción de saltos", "Más etapas"], answer: 1, explain: "El resultado se adelanta desde la ALU; si no está disponible (carga seguida de uso), se introduce una parada." },
+        { q: "En la taxonomía de Flynn, una GPU con miles de hilos ejecutando la misma operación sobre datos distintos es:", options: ["SISD", "SIMD", "MISD", "MIMD"], answer: 1, explain: "Una instrucción sobre muchos datos: el caso SIMD, con gestión de divergencia en grupos." },
+        { q: "Con 64 procesadores, ¿cuántos conmutadores necesita una red omega?", options: ["64", "192", "4096", "128"], answer: 1, explain: "(n/2)·log2(n) = 32 × 6 = 192, frente a los 4096 de una crossbar." }
       ]
     }
   ],

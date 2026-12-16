@@ -41,11 +41,13 @@
     if (days === null) return { error: "sin-fecha" };
     if (days < 0) return { error: "pasada" };
 
-    var horasPorDia = (Number(st.hoursPerWeek) || 21) / 7;
+    var horasPorDia = (Number(st.hoursPerWeek) || 28) / 7;
 
     // Módulos pendientes en el orden recomendado.
     var pendientes = [];
     Views._internal.orderedModules().forEach(function (x) {
+      // Los módulos opcionales no entran en el plan del examen.
+      if (x.mod.optional) return;
       var prog = Store.moduleProgress(x.mod);
       if (prog.pct >= 100) return;
       var h = Number(x.mod.hours) || 4;
@@ -194,7 +196,7 @@
       html.push("<h1>Horario</h1>");
       html.push('<p class="lead">Para armar tu plan diario necesito saber cuándo es la prueba y cuántas horas le dedicas.</p>');
       html.push('<div class="card mt"><div class="grid grid-3">' +
-        '<div class="field"><label>Fecha de la prueba</label><input type="date" id="quickExam" value="2027-03-01"></div>' +
+        '<div class="field"><label>Fecha de la prueba</label><input type="date" id="quickExam" value="2027-04-08"></div>' +
         '<div class="field"><label>Horas por día</label><input type="number" id="quickHours" min="1" max="16" value="3"></div>' +
         '<div class="field" style="display:flex;align-items:flex-end"><button class="btn btn-primary" data-action="quick-plan">Calcular mi horario</button></div>' +
       "</div></div>");

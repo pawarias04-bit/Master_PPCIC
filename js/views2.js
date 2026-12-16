@@ -287,7 +287,7 @@
 
     // Módulos sin evaluar
     var pending = [];
-    UI.allModules().forEach(function (x) { if (Store.bestPct(x.mod.id) === null) pending.push(x); });
+    UI.requiredModules().forEach(function (x) { if (Store.bestPct(x.mod.id) === null) pending.push(x); });
     if (pending.length) {
       html.push("<h2>Pendientes de evaluar <span class=\"chip\">" + pending.length + "</span></h2><div class=\"list\">");
       pending.forEach(function (x) {
@@ -308,14 +308,15 @@
       html.push('<div class="list">');
       sims.forEach(function (s) {
         var cls = s.pct >= 85 ? "chip-ok" : (s.pct >= 70 ? "chip-warn" : "chip-bad");
-        var alcance = s.config && s.config.scope === "debil" ? "puntos débiles"
-                    : s.config && s.config.scope === "repaso" ? "repaso de falladas"
+        var alcance = (Views.simulacroActions && Views.simulacroActions.scopeLabel)
+                    ? Views.simulacroActions.scopeLabel(s.config)
                     : "todas las disciplinas";
         html.push('<div class="card" style="padding:14px 16px">' +
           '<div class="spread"><div class="grow">' +
             '<div class="t" style="font-weight:600">' + s.score + "/" + s.total + " · " + E(alcance) + "</div>" +
             '<div class="d">' + UI.fmtDate(s.at, true) +
-              (s.seconds ? " · " + Math.round(s.seconds / 60) + " min" : "") + "</div>" +
+              (s.seconds ? " · " + Math.round(s.seconds / 60) + " min" : "") +
+              (s.seconds && s.total ? " · " + Math.round(s.seconds / s.total) + " s/pregunta" : "") + "</div>" +
           "</div>" +
           '<span class="chip ' + cls + '">' + s.pct + "%</span>" +
           '<button class="btn btn-sm btn-ghost btn-danger" data-action="simulacro-del" data-id="' + E(s.id) + '">✕</button>' +
@@ -328,6 +329,38 @@
             return '<span class="chip ' + c + '">' + d.icon + " " + E(d.short || d.name) + " " + b.score + "/" + b.total + "</span>";
           }).join("") + "</div>" +
         "</div>");
+      });
+      html.push("</div>");
+    }
+
+    // Evolución por examen modelo
+    var evo = Store.modelEvolution();
+    if (evo.length) {
+      html.push('<h2>Evolución por examen modelo</h2>');
+      html.push('<p class="small muted">Solo aparecen los modelos que has hecho. Compara la primera y la última nota, y el ritmo.</p>');
+      html.push('<div class="list">');
+      evo.forEach(function (g) {
+        var delta = g.deltaPct;
+        var cls = delta > 0 ? "chip-ok" : (delta < 0 ? "chip-bad" : "chip");
+        var signo = delta > 0 ? "+" : "";
+        html.push('<div class="card" style="padding:14px 16px">' +
+          '<div class="spread"><div class="grow">' +
+            '<div class="t" style="font-weight:600">' + E(g.title) + "</div>" +
+            '<div class="d">' + g.count + " intento(s) · mejor " + g.best.pct + "% · última " + g.last.pct + "%</div>" +
+          "</div>" +
+          '<span class="chip ' + cls + '">' + signo + delta + " pts</span>" +
+          "</div>");
+        // Serie de intentos: nota y ritmo.
+        html.push('<div class="small muted mt-sm">' + g.attempts.map(function (s) {
+          var ritmo = (s.seconds && s.total) ? " · " + Math.round(s.seconds / s.total) + " s/p" : "";
+          return UI.fmtDate(s.at, true) + ": " + s.pct + "%" + ritmo;
+        }).join(" → ") + "</div>");
+        if (g.lastPace !== null) {
+          html.push('<div class="small mt-sm">Ritmo actual: ' + g.lastPace + " s/pregunta" +
+            (g.bestPace !== null && g.bestPace !== g.lastPace ? " · mejor: " + g.bestPace + " s/pregunta" : "") +
+            "</div>");
+        }
+        html.push("</div>");
       });
       html.push("</div>");
     }
@@ -454,6 +487,33 @@
       html.push('<div class="card"><h4 style="margin-top:0">Videos y cursos</h4><div class="list">' +
         (((d.videos || []).concat(d.courses || [])).map(Views._internal.resourceRow).join("") || '<p class="small muted">Sin entradas.</p>') + "</div></div>");
       html.push("</div>");
+
+      var media = (window.MEDIA_GUIDES || {})[d.id] || [];
+      if (media.length) {
+        html.push('<div class="card mt"><h4 style="margin-top:0">Ruta audiovisual</h4>' +
+          '<p class="small muted">Orden sugerido. No es una lista para acumular: cada video tiene una tarea concreta y preguntas que deberías poder responder al terminarlo.</p>');
+        media.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).forEach(function (g) {
+          var ref = g.moduleId ? UI.findModule(g.moduleId) : null;
+          html.push('<div class="lesson" style="padding:12px 0;border-top:1px solid var(--line)">');
+          html.push('<p style="margin:0 0 4px"><strong>' + (g.order ? g.order + ". " : "") + E(g.title) + "</strong>" +
+            (g.author ? ' <span class="small muted">— ' + E(g.author) + "</span>" : "") + "</p>");
+          var links = [];
+          if (g.url) links.push('<a href="' + E(g.url) + '" target="_blank" rel="noopener">Abrir el video</a>');
+          if (ref) links.push('<a data-action="go" data-route="estudio/' + E(ref.mod.id) + '">Módulo: ' + E(ref.mod.title) + "</a>");
+          if (links.length) html.push('<p class="small">' + links.join(" · ") + "</p>");
+          if (g.watch) html.push("<p>" + E(g.watch) + "</p>");
+          if (g.focus && g.focus.length) {
+            html.push('<p class="small" style="margin-bottom:2px"><strong>Qué observar</strong></p><ul class="small">' +
+              g.focus.map(function (x) { return "<li>" + E(x) + "</li>"; }).join("") + "</ul>");
+          }
+          if (g.questions && g.questions.length) {
+            html.push('<p class="small" style="margin-bottom:2px"><strong>Preguntas guía</strong></p><ol class="small">' +
+              g.questions.map(function (x) { return "<li>" + E(x) + "</li>"; }).join("") + "</ol>");
+          }
+          html.push("</div>");
+        });
+        html.push("</div>");
+      }
     });
 
     html.push('<div class="callout mt"><div class="ct">Cómo elegir</div><p>No leas dos libros del mismo tema en paralelo: elige uno como principal y usa el otro solo como consulta cuando algo no te cierre. ' +
@@ -640,7 +700,9 @@
 
     html.push('<div class="card"><h3>Acerca de</h3><p class="small" style="margin:0">' +
       "Maestría · Ciencia e Ingeniería de la Computación — panel de estudio local. " +
-      UI.disciplines().length + " disciplinas, " + UI.allModules().length + " módulos, " + UI.totalHours() + " horas de contenido estimadas.</p></div>");
+      UI.disciplines().length + " disciplinas, " + UI.requiredModules().length + " módulos obligatorios" +
+        (UI.optionalModules().length ? " + " + UI.optionalModules().length + " opcionales" : "") +
+        ", " + UI.totalHours() + " horas de contenido estimadas.</p></div>");
 
     return html.join("");
   };

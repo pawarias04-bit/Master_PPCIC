@@ -129,6 +129,16 @@
     return out;
   };
 
+  // Módulos obligatorios: los que cuentan para el plan del examen.
+  UI.requiredModules = function () {
+    return UI.allModules().filter(function (x) { return !x.mod.optional; });
+  };
+
+  // Módulos opcionales: ampliación del producto, fuera del plan y del simulacro.
+  UI.optionalModules = function () {
+    return UI.allModules().filter(function (x) { return !!x.mod.optional; });
+  };
+
   UI.findModule = function (id) {
     var all = UI.allModules();
     for (var i = 0; i < all.length; i++) {

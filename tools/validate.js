@@ -13,12 +13,21 @@ var FILES = [
   "software.js",
   "complejidad.js",
   "proyectos.js",
-  "fundamentos.js"
+  "fundamentos.js",
+  "programacion.js",
+  "redes.js",
+  "ia.js",
+  "vision.js",
+  "cientifica.js",
+  "basedatos.js"
 ];
 
 FILES.forEach(function (f) {
   require(path.join(__dirname, "..", "data", "disciplinas", f));
 });
+
+// Los exámenes modelo viven en data/modelos.js
+require(path.join(__dirname, "..", "data", "modelos.js"));
 
 var C = global.window.CURRICULUM;
 var errors = [];
@@ -138,6 +147,41 @@ var seenModule = {};
   });
 });
 
+/* ---------- Exámenes modelo ---------- */
+
+var MODELS = (global.window.EXAM_MODELS || []);
+var seenModel = {};
+var totalObligatorias = 0;
+(C.disciplines || []).forEach(function (d) {
+  (d.modules || []).forEach(function (m) {
+    if (!m.optional) totalObligatorias += (m.quiz || []).length;
+  });
+});
+
+MODELS.forEach(function (mo) {
+  if (!mo.id) { err("Examen modelo sin id."); return; }
+  if (seenModel[mo.id]) err("Id de examen modelo duplicado: " + mo.id);
+  seenModel[mo.id] = true;
+  if (!mo.title) err("Modelo " + mo.id + ": sin título.");
+  if (typeof mo.count !== "number" || mo.count <= 0) err("Modelo " + mo.id + ": número de preguntas inválido.");
+  if (typeof mo.minutes !== "number" || mo.minutes < 0) err("Modelo " + mo.id + ": tiempo inválido.");
+  if (typeof mo.seed !== "number") err("Modelo " + mo.id + ": falta la semilla.");
+  if (mo.count > totalObligatorias) {
+    err("Modelo " + mo.id + ": pide " + mo.count + " preguntas y solo hay " + totalObligatorias + " obligatorias.");
+  }
+  // Los exámenes de resistencia se salen a propósito de las ~60 preguntas.
+  if (mo.kind !== "resistencia" && (mo.count < 55 || mo.count > 65)) {
+    warn("Modelo " + mo.id + ": se esperaban unas 60 preguntas y tiene " + mo.count + ".");
+  }
+  if (mo.weights) {
+    Object.keys(mo.weights).forEach(function (k) {
+      if (!seenDiscipline[k]) err("Modelo " + mo.id + ": disciplina desconocida en el reparto: " + k);
+      if (!(Number(mo.weights[k]) >= 0)) err("Modelo " + mo.id + ": peso inválido en " + k);
+    });
+  }
+});
+stats.models = MODELS.length;
+
 /* ---------- Informe ---------- */
 
 console.log("");
@@ -149,6 +193,7 @@ console.log("  Lecciones ............ " + stats.lessons + "  (~" + stats.words.t
 console.log("  Preguntas de quiz .... " + stats.questions);
 console.log("  Recursos citados ..... " + stats.resources);
 console.log("  Horas estimadas ...... " + stats.hours);
+console.log("  Exámenes modelo ...... " + (stats.models || 0) + "  (" + totalObligatorias + " preguntas obligatorias disponibles)");
 console.log("");
 
 if (warnings.length) {

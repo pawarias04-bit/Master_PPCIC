@@ -1,0 +1,74 @@
+# Índice del Tomo II — 72 actividades académicas
+
+- **ARQUITECTURA DE COMPUTADORAS -** — pp. 5–7 · Obligatoria · 6 cr. · 48 h
+- **AUTOMATAS Y LENGUAJES FORMALES** — pp. 8–9 · Obligatoria · 6 cr. · 48 h
+- **DISEÑO Y ANALISIS DE ALGORITMOS** — pp. 10–11 · Obligatoria · 6 cr. · 48 h
+- **PROGRAMACION AVANZADA** — pp. 12–15 · Obligatoria · 6 cr. · 48 h
+- **INGENIERÍA DE SOFTWARE** — pp. 16–18 · Obligatoria de elección · 6 cr. · 48 h
+- **INTELIGENCIA ARTIFICIAL** — pp. 19–21 · Obligatoria de elección · 6 cr. · 48 h
+- **LOGICA COMPUTACIONAL** — pp. 22–24 · Obligatoria de elección · 6 cr. · 48 h
+- **MODELACIÓN MATEMÁTICA Y COMPUTACIONAL I** — pp. 25–27 · Obligatoria de elección · 6 cr. · 48 h
+- **REDES DE COMPUTADORAS** — pp. 28–31 · Obligatoria de elección · 6 cr. · 48 h
+- **VISIÓN COMPUTACIONAL** — pp. 32–35 · Obligatoria de elección · 6 cr. · 48 h
+- **COMPUTACIÓN CIENTÍFICA I** — pp. 36–38 · Optativa · 6 cr. · 48 h
+- **MODELACIÓN MATEMÁTICA Y COMPUTACIONAL II** — pp. 39–41 · Optativa · 6 cr. · 48 h
+- **TEMAS SELECTOS DE COMPUTACIÓN CIENTIFICA** — pp. 42–44 · Optativa · 6 cr. · 48 h
+- **AGENTES AUTÓNOMOS Y MULTIAGENTES** — pp. 45–46 · Optativa · 6 cr. · 48 h
+- **APRENDIZAJE AUTOMATIZADO** — pp. 47–49 · Optativa · 6 cr. · 48 h
+- **ATRACTORES Y CAOS EN SISTEMAS COMPLEJOS** — pp. 50–53 · Optativa · 6 cr. · 48 h
+- **COMPUTACION EVOLUTIVA** — pp. 54–56 · Optativa · 6 cr. · 48 h
+- **INTERFACES INTELIGENTES** — pp. 57–58 · Optativa · 6 cr. · 48 h
+- **SISTEMAS BASADOS EN EL CONOCIMIENTO Y ADMINISTRACIÓN DEL CONOCIMIENTO** — pp. 59–60 · Optativa · 6 cr. · 48 h
+- **SISTEMAS EXPERTOS** — pp. 61–63 · Optativa · 6 cr. · 48 h
+- **SISTEMAS MULTIAGENTE REACTIVOS AGENTES BASADOS EN EL COMPORTAMIENTO -** — pp. 64–65 · Optativa · 6 cr. · 48 h
+- **TEMAS SELECTOS DE INTELIGENCIA ARTIFICIAL** — pp. 66–67 · Optativa · 6 cr. · 48 h
+- **ADMINISTRACION DE PROYECTOS** — pp. 68–70 · Optativa · 6 cr. · 48 h
+- **ARQUITECTURA Y DISEÑO DE SOFTWARE** — pp. 71–73 · Optativa · 6 cr. · 48 h
+- **BASES DE DATOS I** — pp. 74–76 · Optativa · 6 cr. · 48 h
+- **BASES DE DATOS II** — pp. 77–79 · Optativa · 6 cr. · 48 h
+- **DISEÑO Y EVALUACION DE INTERFACES USUARIO I** — pp. 80–81 · Optativa · 6 cr. · 48 h
+- **INGENIERÍA DE SOFTWARE ORIENTADA A OBJETOS** — pp. 82–84 · Optativa · 6 cr. · None h
+- **NORMATIVIDAD Y BUENAS PRÁCTICAS** — pp. 85–87 · Optativa · 6 cr. · 48 h
+- **PROGRAMACIÓN CONCURRENTE** — pp. 88–90 · Optativa · 6 cr. · 48 h
+- **PROGRAMACIÓN DE DISPOSITIVOS MÓVILES EN JAVA** — pp. 91–93 · Optativa · 6 cr. · 48 h
+- **PROGRAMACIÓN ORIENTADA A OBJETOS Y MÉTODOS NUMÉRICOS** — pp. 94–96 · Optativa · 6 cr. · 48 h
+- **TECNOLOGIA ORIENTADA A OBJETOS** — pp. 97–99 · Optativa · 6 cr. · 48 h
+- **TEMAS SELECTOS DE INGENIERíA DE SOFTWARE Y BASES DE DATOS** — pp. 100–102 · Optativa · 6 cr. · 48 h
+- **COMPUTO PARALELO - ARQUITECTURAS Y ALGORITMOS** — pp. 103–105 · Optativa · 6 cr. · 48 h
+- **COMUNICACIONES DIGITALES** — pp. 106–108 · Optativa · 6 cr. · 48 h
+- **CONTROL DE ACCESO** — pp. 109–111 · Optativa · 6 cr. · 48 h
+- **CRIPTOGRAFIA** — pp. 112–113 · Optativa · 6 cr. · 48 h
+- **RECUPERACIÓN DE INFORMACIÓN** — pp. 114–116 · Optativa · 6 cr. · 48 h
+- **REDES DE TELEFONÍA CELULAR DE BANDA ANCHA** — pp. 117–119 · Optativa · 6 cr. · 48 h
+- **SEGURIDAD INFORMÁTICA** — pp. 120–122 · Optativa · 6 cr. · 48 h
+- **SISTEMAS DISTRIBUIDOS Y VERIFICACIÓN** — pp. 123–124 · Optativa · 6 cr. · 48 h
+- **SISTEMAS EN TIEMPO REAL** — pp. 125–126 · Optativa · 6 cr. · 48 h
+- **TEMAS SELECTOS DE REDES Y SEGURIDAD EN CÓMPUTO** — pp. 127–129 · Optativa · 6 cr. · 48 h
+- **ANIMACIÓN POR COMPUTADORA** — pp. 130–131 · Optativa · 6 cr. · 48 h
+- **GRAFICACIÓN AVANZADA** — pp. 132–134 · Optativa · 6 cr. · None h
+- **GRAFICACION POR COMPUTADORA** — pp. 135–137 · Optativa · 6 cr. · 48 h
+- **INTRODUCCIÓN A ONDULETAS (WAVELETS)** — pp. 138–139 · Optativa · 6 cr. · 48 h
+- **INTRODUCCIÓN AL ANÁLISIS DE IMÁGENES MÉDICAS Y CIRUGÍA ASISTIDA POR COMPUTADORA** — pp. 140–142 · Optativa · 6 cr. · 48 h
+- **INTRODUCCIÓN AL TRATAMIENTO DIGITAL DE IMÁGENES** — pp. 143–144 · Optativa · 6 cr. · 48 h
+- **PROCESAMIENTO DIGITAL DE AUDIO** — pp. 145–147 · Optativa · 6 cr. · 48 h
+- **PROCESAMIENTO DIGITAL DE IMÁGENES** — pp. 148–150 · Optativa · 6 cr. · 48 h
+- **PROCESAMIENTO Y ANÁLISIS DE IMÁGENES** — pp. 151–155 · Optativa · 6 cr. · None h
+- **REALIDAD VIRTUAL** — pp. 156–158 · Optativa · 6 cr. · 48 h
+- **RECONOCIMIENTO DE PATRONES** — pp. 159–162 · Optativa · 6 cr. · 48 h
+- **RECONSTRUCCIÓN TRIDIMENSIONAL, MORFO-ANALISIS Y VISUALIZACIÓN CIENTÍFICA** — pp. 163–168 · Optativa · 6 cr. · None h
+- **REPRESENTACIÓN, ANÁLISIS Y RECONOCIMIENTO DE FORMA** — pp. 169–171 · Optativa · 6 cr. · 48 h
+- **TEMAS SELECTOS DE SEÑALES IMÁGENES Y AMBIENTES VIRTUALES** — pp. 172–173 · Optativa · 6 cr. · 48 h
+- **TEORÍA DE LA INFORMACIÓN** — pp. 174–177 · Optativa · 6 cr. · 48 h
+- **TEORIA DE LA INFORMACIÓN Y LA CODIFICACIÓN** — pp. 178–180 · Optativa · 6 cr. · 48 h
+- **CAMPOS FINITOS** — pp. 181–182 · Optativa · 6 cr. · 48 h
+- **GEOMETRIA COMPUTACIONAL** — pp. 183–185 · Optativa · 6 cr. · 48 h
+- **LÓGICA MATEMÁTICA** — pp. 186–187 · Optativa · 6 cr. · 48 h
+- **REPRESENTACIÓN DE CONOCIMIENTOS SIMBÓLICOS Y DISTRIBUIDOS** — pp. 188–190 · Optativa · 6 cr. · 48 h
+- **TEMAS SELECTOS DE TEORIA DE LA COMPUTACIÓN** — pp. 191–192 · Optativa · 6 cr. · 48 h
+- **VERIFICACIÓN DE MODELOS** — pp. 193–196 · Optativa · 6 cr. · 48 h
+- **SEMINARIO DE ORIENTACION** — pp. 197–198 · Obligatoria · 0 cr. · None h
+- **SEMINARIO DE INVESTIGACION I** — pp. 199–200 · Obligatoria · 6 cr. · 48 h
+- **COLOQUIO DE INVESTIGACION I** — pp. 201–202 · Obligatoria · 0 cr. · None h
+- **SEMINARIO DE INVESTIGACION II** — pp. 203–204 · Optativa · 12 cr. · 96 h
+- **COLOQUIO DE INVESTIGACION II** — pp. 205–206 · Optativa · 0 cr. · None h
+- **SEMINARIO PARA LA OBTENCION DEL GRADO** — pp. 207–208 · Obligatoria · 0 cr. · 48 h
