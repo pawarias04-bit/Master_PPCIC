@@ -15,11 +15,20 @@ Fuente de verdad para Fase 2. Criterio estricto (acordado en Fase 0):
 | Destino | # módulos legacy | # unidades oficiales con-contenido tras la migración |
 |---|---:|---:|
 | Lección legacy promovida a `con-contenido` de una unidad | **4** (cx-m1, cx-m4, sw-m2, sw-m3) | **4** |
-| Lección legacy marcada como `material de apoyo` de una unidad | **19** | 0 directamente |
-| Lección legacy movida a `Fundamentos previos` | **17** | 0 |
+| Lección legacy marcada como `material de apoyo` de una unidad del plan | **17** | 0 directamente |
+| Lección legacy movida a `Fundamentos previos` | **19** | 0 |
 | **Total** | **40** | **4 / ~360** unidades del plan |
 
 Es decir, al arrancar Fase 2 el panel mostrará: **4 unidades `con-contenido`** (en Algoritmos: u1 y u6; en Ingeniería de Software: u4 y u5) de un total de **~360 unidades oficiales** distribuidas en los 72 programas. El resto queda como `temario` esperando la Fase 3.
+
+**Los 36 módulos que no se promueven siguen siendo estudiables** (lección, quiz, notas y confianza). No cuentan en el % global del plan: los fundamentos tienen su propia barra, y el material de apoyo se muestra dentro de su programa sin sumar al plan. Sí entran en el Horario y el Simulacro, ordenados por nivel:
+
+1. Unidades `con-contenido` y material de apoyo de las **básicas** (nivel 1).
+2. Unidades `con-contenido` y material de apoyo de las **especializadas** y optativas elegidas (nivel 2).
+3. Resto del plan (sin material legacy).
+4. Fundamentos previos.
+
+Cada módulo legacy lleva su etiqueta visible: `material de apoyo` o `fundamentos`.
 
 ## Mapeo por programa del plan (solo los que reciben material legacy)
 
@@ -93,23 +102,26 @@ Ningún programa adicional de la sección 2 (Especializadas) o 3 (Optativas) rec
 
 ## Fundamentos previos (progreso aparte, fuera del 100% del plan)
 
-17 módulos legacy, agrupados por afinidad:
+19 módulos legacy, agrupados por afinidad:
 
-| Grupo | Módulos | Observación |
-|---|---|---|
-| Arquitectura moderna (extensiones no oficiales) | **arq-m2** (jerarquía de memoria y cachés), **arq-m5** (memoria virtual), **arq-m6** (almacenamiento y E/S), **arq-m7** (sincronización, NUMA), **arq-m8** (tendencias, seguridad microarquitectónica) | Extienden Arquitectura más allá del temario oficial. Útiles como base para la optativa "Cómputo paralelo – arquitecturas y algoritmos". |
-| Ingeniería de Software moderna | **sw-m6** (DevOps, CI/CD), **sw-m8** (evolución/mantenimiento) | No forman parte del temario oficial (que termina en "Nuevas tendencias: ágiles, J2EE/.NET"). |
-| Complejidad avanzada | **cx-m7** (aleatorizados y aproximación), **cx-m8** (complejidad avanzada) | Útiles como base para optativas de "Teoría de la computación" (Verificación de modelos, Lógica matemática). |
-| Administración de proyectos — temas no oficiales | **py-m6** (viabilidad), **py-m7** (cambio org.), **py-m8** (negociación) | No están en el temario oficial de la optativa de AdProy. |
-| Fundamentos matemáticos | **fd-m1** (álgebra lineal), **fd-m2** (discreta y lógica), **fd-m3** (prob. y estadística), **fd-m5** (cálculo y optimización), **fd-m6** (análisis numérico), **fd-m7** (teoría de grafos), **fd-m8** (fundamentos matemáticos de ML) | No forman parte del plan oficial (los campos del PCIC no incluyen cursos de matemáticas puras). Reutilizables como prerrequisito del plan. |
+| Grupo | Módulos | # | Observación |
+|---|---|---:|---|
+| Arquitectura moderna (extensiones no oficiales) | **arq-m2** (jerarquía de memoria y cachés), **arq-m5** (memoria virtual), **arq-m6** (almacenamiento y E/S), **arq-m7** (sincronización, NUMA), **arq-m8** (tendencias, seguridad microarquitectónica) | 5 | Extienden Arquitectura más allá del temario oficial. Útiles como base para la optativa "Cómputo paralelo – arquitecturas y algoritmos". |
+| Ingeniería de Software moderna | **sw-m6** (DevOps, CI/CD), **sw-m8** (evolución/mantenimiento) | 2 | No forman parte del temario oficial (que termina en "Nuevas tendencias: ágiles, J2EE/.NET"). |
+| Complejidad avanzada | **cx-m7** (aleatorizados y aproximación), **cx-m8** (complejidad avanzada) | 2 | Útiles como base para optativas de "Teoría de la computación" (Verificación de modelos, Lógica matemática). |
+| Administración de proyectos — temas no oficiales | **py-m6** (viabilidad), **py-m7** (cambio org.), **py-m8** (negociación) | 3 | No están en el temario oficial de la optativa de AdProy. |
+| Fundamentos matemáticos | **fd-m1** (álgebra lineal), **fd-m2** (discreta y lógica), **fd-m3** (prob. y estadística), **fd-m5** (cálculo y optimización), **fd-m6** (análisis numérico), **fd-m7** (teoría de grafos), **fd-m8** (fundamentos matemáticos de ML) | 7 | No forman parte del plan oficial (los campos del PCIC no incluyen cursos de matemáticas puras). Reutilizables como prerrequisito del plan. |
+| **Total** | | **19** | |
 
 ## Cuadro final: qué se ve en el Panel al arrancar Fase 2
 
 - **Plan oficial**: 72 programas · ≈360 unidades.
-  - Con-contenido: 4 (DAA u1, DAA u6, IS u4, IS u5).
-  - Temario: ≈356.
-  - Material de apoyo enlazado: 23 lecciones legacy.
-- **Fundamentos previos** (barra aparte): 17 módulos legacy, todos con lección y quiz existente (progreso independiente).
+  - Con-contenido: 4 (DAA u1, DAA u6, IS u4, IS u5). Suman al % global del plan.
+  - Temario: ≈356. No suman al % global; esperan Fase 3.
+  - Material de apoyo enlazado: **17** lecciones legacy, estudiables (lección + quiz + notas + confianza) pero sin sumar al % global.
+- **Fundamentos previos** (barra aparte): **19** módulos legacy, todos con lección y quiz existente. Progreso independiente, no entra al % del plan.
+
+Verificación aritmética: 4 + 17 + 19 = **40** módulos legacy. ✓
 
 ## Mapa inverso (módulo legacy → destino)
 
