@@ -1,0 +1,17 @@
+# El PDF del plan vive fuera del repo
+*.pdf
+!reporte-tecnico.pdf
+
+# Dependencias del extractor de Fase 1: solo se usan en tools/, nunca en la app
+tools/node_modules/
+tools/package-lock.json
+
+# Artefactos temporales del extractor
+tools/_extract/
+tools/_cache/
+
+# Estado local del editor / sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
