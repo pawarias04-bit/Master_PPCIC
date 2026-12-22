@@ -41,6 +41,7 @@
 <script src="../data/bibliografia.js"></script>
 <script src="../data/legacy-modules.js"></script>
 <script src="../data/unidades/automatas-y-lenguajes-formales.js"></script>
+<script src="../data/unidades/programacion-avanzada.js"></script>
 <script src="../data/disciplinas/arquitecturas.js"></script>
 <script src="../data/disciplinas/software.js"></script>
 <script src="../data/disciplinas/complejidad.js"></script>
@@ -374,7 +375,13 @@
     var bloques = Plan.blocks();
     eq(bloques.map(function (b) { return b.id; }).join(), "basicas,especializadas,optativas,fundamentos",
        "El panel agrupa por secciones del plan más fundamentos");
-    eq(bloques[0].withContent, 7, "Básicas: 7 unidades con contenido (DAA u1 y u6 + las 5 de Autómatas)");
+    var leccionesBasicas = UI.unitLessons().filter(function (x) { return Plan.findProgram(x.programSlug).sectionId === "basicas"; }).length;
+    eq(bloques[0].withContent, 2 + leccionesBasicas, "Básicas: DAA u1 y u6 más las lecciones por unidad de básicas");
+    var pa = Plan.findProgram("programacion-avanzada");
+    ok(pa.units.every(function (u) { return Plan.unitState(pa, u) === "con-contenido"; }),
+       "Las 4 unidades de Programación avanzada quedan con contenido");
+    ok(Views.estudio("pa-u4").indexOf("&#36;{alumno.nombre}") !== -1 || Views.estudio("pa-u4").indexOf("${alumno.nombre}") !== -1,
+       "La lección de aplicaciones web muestra el lenguaje de expresiones de JSP sin interpolarlo");
 
     /* --- 12d. Lecciones escritas por unidad (Fase 3) --- */
     var alf = Plan.findProgram("automatas-y-lenguajes-formales");
@@ -600,13 +607,13 @@
     Store.state.attempts = {};
     Store.state.topics = {};
     Store.settings().hoursPerWeek = 21;          // 3 h al día
-    // 101 días ≈ 86 laborables × 3 h = 258 h, suficiente para las 210 h del temario.
-    Store.settings().examDate = fechaLocal(100);
+    // 151 días ≈ 129 laborables × 3 h ≈ 387 h: holgura para el temario, que crece con cada lección nueva.
+    Store.settings().examDate = fechaLocal(150);
 
     var plan = Views.horarioPlan();
-    eq(plan.plan.length, 101, "El plan abarca de hoy a la prueba, ambos incluidos");
+    eq(plan.plan.length, 151, "El plan abarca de hoy a la prueba, ambos incluidos");
     eq(plan.horasPorDia, 3, "21 h semanales equivalen a 3 h al día");
-    ok(plan.alcanza, "Con 101 días y 3 h al día cabe todo el temario",
+    ok(plan.alcanza, "Con 151 días y 3 h al día cabe todo el temario",
        plan.horasNecesarias + " h necesarias, " + plan.capacidadTotal + " h disponibles");
 
     var conContenido = plan.plan.filter(function (d) { return d.items.length; });

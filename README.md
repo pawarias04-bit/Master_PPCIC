@@ -46,6 +46,7 @@ formato que los módulos y un quiz por unidad. Ya tiene lección cada unidad de:
 | Programa | Unidades con lección | Preguntas |
 |---|---|---|
 | Autómatas y lenguajes formales | 5 de 5 | 30 |
+| Programación avanzada | 4 de 4 | 24 |
 
 ### Plan de referencia
 
