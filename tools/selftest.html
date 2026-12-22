@@ -43,6 +43,7 @@
 <script src="../data/unidades/automatas-y-lenguajes-formales.js"></script>
 <script src="../data/unidades/programacion-avanzada.js"></script>
 <script src="../data/unidades/diseno-y-analisis-de-algoritmos.js"></script>
+<script src="../data/unidades/arquitectura-de-computadoras.js"></script>
 <script src="../data/disciplinas/arquitecturas.js"></script>
 <script src="../data/disciplinas/software.js"></script>
 <script src="../data/disciplinas/complejidad.js"></script>
@@ -221,14 +222,14 @@
     ok(Views.programa("diseno-y-analisis-de-algoritmos").indexOf('data-module="u:diseno-y-analisis-de-algoritmos:2"') !== -1,
        "Cada unidad del programa ofrece preguntar al tutor");
 
-    // Arquitectura de computadoras u2 no tiene lección propia (ni promovida ni escrita).
-    Views.tutorState.ctxModule = "u:arquitectura-de-computadoras:2";
+    // Inteligencia artificial u2 no tiene lección propia (ni promovida ni escrita).
+    Views.tutorState.ctxModule = "u:inteligencia-artificial:2";
     var sysU = Views.tutorSystemPrompt();
-    ok(sysU.indexOf("unidad 2") !== -1 && sysU.indexOf("Construcción de máquinas de estados usando memorias") !== -1,
+    ok(sysU.indexOf("unidad 2") !== -1 && sysU.indexOf("Agentes inteligentes") !== -1,
        "El tutor anclado a una unidad recibe su título");
     ok(sysU.indexOf("no tiene lección propia") !== -1, "El tutor sabe que la unidad no tiene lección");
-    ok(sysU.indexOf("Subtemas oficiales: 2.1 DIRECCIONAMIENTO") !== -1, "El tutor recibe los subtemas oficiales de la unidad");
-    ok(Views.tutor().indexOf('selected>Arquitectura de computadoras · Unidad 2') !== -1,
+    ok(sysU.indexOf("Subtemas oficiales: 2.1 El concepto de racionalidad") !== -1, "El tutor recibe los subtemas oficiales de la unidad");
+    ok(Views.tutor().indexOf('selected>Inteligencia artificial · Unidad 2') !== -1,
        "El selector del tutor muestra la unidad anclada");
     Views.tutorState.ctxModule = "u:diseno-y-analisis-de-algoritmos:1";
     ok(Views.tutorSystemPrompt().indexOf("tiene la lección") !== -1, "Para una unidad con contenido, el tutor nombra su lección");
@@ -326,8 +327,8 @@
     var daa = Plan.findProgram("diseno-y-analisis-de-algoritmos");
     ok(daa !== null, "Plan localiza un programa por slug");
     eq(Plan.unitState(daa, daa.units[0]), "con-contenido", "DAA u1 queda con contenido (cx-m1 promovido)");
-    var arq = Plan.findProgram("arquitectura-de-computadoras");
-    eq(Plan.unitState(arq, arq.units[1]), "temario", "Una unidad sin lección queda como temario (Arquitectura u2)");
+    var ia = Plan.findProgram("inteligencia-artificial");
+    eq(Plan.unitState(ia, ia.units[1]), "temario", "Una unidad sin lección queda como temario (Inteligencia artificial u2)");
     eq(Plan.unitContentId(daa, daa.units[1]), "daa-u2", "DAA u2 usa la lección escrita daa-u2");
     eq(Plan.unitContentId(daa, daa.units[5]), "cx-m4", "DAA u6 usa la lección cx-m4");
     ok(Plan.unitApoyo(daa, daa.units[1]).indexOf("cx-m2") !== -1, "DAA u2 enlaza cx-m2 como apoyo");
@@ -381,6 +382,12 @@
        "El panel agrupa por secciones del plan más fundamentos");
     var leccionesBasicas = UI.unitLessons().filter(function (x) { return Plan.findProgram(x.programSlug).sectionId === "basicas"; }).length;
     eq(bloques[0].withContent, 2 + leccionesBasicas, "Básicas: DAA u1 y u6 más las lecciones por unidad de básicas");
+    var basicasCompletas = Plan.programs().filter(function (p) { return p.sectionId === "basicas"; }).every(function (p) {
+      return p.units.every(function (u) { return Plan.unitState(p, u) === "con-contenido"; });
+    });
+    ok(basicasCompletas, "Las cuatro materias básicas tienen lección en todas sus unidades");
+    ok(Plan.unitApoyo(Plan.findProgram("arquitectura-de-computadoras"), Plan.findProgram("arquitectura-de-computadoras").units[5]).indexOf("arq-m3") !== -1,
+       "Arquitectura u6 conserva el módulo legacy arq-m3 como apoyo junto a su lección");
     var pa = Plan.findProgram("programacion-avanzada");
     ok(pa.units.every(function (u) { return Plan.unitState(pa, u) === "con-contenido"; }),
        "Las 4 unidades de Programación avanzada quedan con contenido");

@@ -48,9 +48,9 @@ formato que los módulos y un quiz por unidad. Ya tiene lección cada unidad de:
 | Autómatas y lenguajes formales | 5 de 5 | 30 |
 | Programación avanzada | 4 de 4 | 24 |
 | Diseño y análisis de algoritmos | 6 de 6 (u2–u5 escritas; u1 y u6, módulos legacy promovidos) | 24 (+10 de u1 y u6) |
+| Arquitectura de computadoras | 7 de 7 | 42 |
 
-De las cuatro materias básicas, falta Arquitectura de computadoras (0 de 7 unidades con lección
-propia; tiene tres módulos legacy enlazados como material de apoyo).
+Con esto, las cuatro materias básicas tienen lección en todas sus unidades.
 
 ### Plan de referencia
 
@@ -58,9 +58,10 @@ Fecha de la prueba: **8 de abril de 2027**, la que figura en el plan oficial. Ri
 
 A 21 de diciembre de 2026:
 
-- Disponible: 108 días ≈ **324 h**.
-- Contenido: **210 h**.
-- Ritmo necesario: **13,6 h/semana**.
+- Disponible: 108 días, de los que 94 llevan contenido (los domingos son de repaso) ≈ **282 h**.
+- Contenido: **311 h** (210 de los 40 módulos + 101 de las lecciones por unidad).
+- Con 3 h diarias, el Horario deja sin hueco unas 29 h, todas de fundamentos previos (van al final).
+  Para cubrirlo todo hacen falta **24 h/semana**.
 
 Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola.
 
