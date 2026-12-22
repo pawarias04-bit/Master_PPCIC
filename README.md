@@ -47,6 +47,10 @@ formato que los módulos y un quiz por unidad. Ya tiene lección cada unidad de:
 |---|---|---|
 | Autómatas y lenguajes formales | 5 de 5 | 30 |
 | Programación avanzada | 4 de 4 | 24 |
+| Diseño y análisis de algoritmos | 6 de 6 (u2–u5 escritas; u1 y u6, módulos legacy promovidos) | 24 (+10 de u1 y u6) |
+
+De las cuatro materias básicas, falta Arquitectura de computadoras (0 de 7 unidades con lección
+propia; tiene tres módulos legacy enlazados como material de apoyo).
 
 ### Plan de referencia
 
