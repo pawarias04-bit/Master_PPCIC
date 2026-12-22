@@ -13,7 +13,7 @@
       <a class="nav-item" data-route="panel">Panel</a>
       <a class="nav-item" data-route="ruta">Ruta</a>
       <a class="nav-item" data-route="horario">Horario</a>
-      <a class="nav-item" data-route="disciplinas">Disciplinas</a>
+      <a class="nav-item" data-route="plan">Plan de estudios</a>
       <a class="nav-item" data-route="quiz">Quiz</a>
       <a class="nav-item" data-route="simulacro">Simulacro</a>
       <a class="nav-item" data-route="evaluaciones">Evaluaciones</a>
@@ -48,6 +48,7 @@
 <script src="../js/store.js"></script>
 <script src="../js/ai.js"></script>
 <script src="../js/ui.js"></script>
+<script src="../js/plan.js"></script>
 <script src="../js/views.js"></script>
 <script src="../js/views2.js"></script>
 <script src="../js/simulacro.js"></script>
@@ -171,9 +172,13 @@
       ["ruta", function () { return Views.ruta(); }],
       ["horario", function () { return Views.horario(); }],
       ["simulacro", function () { return Views.simulacro(); }],
-      ["disciplinas", function () { return Views.disciplinas(); }],
-      ["disciplina", function () { return Views.disciplina("arquitecturas"); }],
-      ["estudio", function () { return Views.estudio("arq-m1"); }],
+      ["plan", function () { return Views.plan(); }],
+      ["programa", function () { return Views.programa("diseno-y-analisis-de-algoritmos"); }],
+      ["programa optativa", function () { return Views.programa("verificacion-de-modelos"); }],
+      ["fundamentos", function () { return Views.fundamentos(); }],
+      ["estudio (contenido)", function () { return Views.estudio("cx-m1"); }],
+      ["estudio (apoyo)", function () { return Views.estudio("arq-m1"); }],
+      ["estudio (fundamentos)", function () { return Views.estudio("fd-m1"); }],
       ["quiz lista", function () { return Views.quiz(); }],
       ["evaluaciones", function () { return Views.evaluaciones(); }],
       ["recordatorios", function () { return Views.recordatorios(); }],
@@ -256,6 +261,56 @@
       return !p || !(p.units || []).some(function (u) { return u.num === info.unitNum; });
     });
     eq(promSinDestino.length, 0, "Cada promovido apunta a una unidad existente del PLAN");
+
+    /* --- 12c. Capa Plan: estados, niveles, orden y progreso --- */
+    var daa = Plan.findProgram("diseno-y-analisis-de-algoritmos");
+    ok(daa !== null, "Plan localiza un programa por slug");
+    eq(Plan.unitState(daa, daa.units[0]), "con-contenido", "DAA u1 queda con contenido (cx-m1 promovido)");
+    eq(Plan.unitState(daa, daa.units[1]), "temario", "DAA u2 queda como temario");
+    eq(Plan.unitContentId(daa, daa.units[5]), "cx-m4", "DAA u6 usa la lección cx-m4");
+    ok(Plan.unitApoyo(daa, daa.units[1]).indexOf("cx-m2") !== -1, "DAA u2 enlaza cx-m2 como apoyo");
+    eq(Plan.programApoyo(Plan.findProgram("verificacion-de-modelos")).join(), "sw-m7",
+       "El apoyo sin unidad concreta se vincula al programa");
+    eq(Plan.programs().filter(function (p) { return p.informativo; }).length, 0,
+       "Las actividades informativas no cuentan como programas del plan");
+    eq(Plan.category("cx-m1"), "contenido", "Categoría de un promovido");
+    eq(Plan.category("arq-m1"), "apoyo", "Categoría de un apoyo");
+    eq(Plan.category("fd-m1"), "fundamentos", "Categoría de un fundamento");
+    eq(Plan.level("cx-m1"), 1, "Un promovido de una básica es nivel 1");
+    eq(Plan.level("sw-m2"), 2, "Un promovido de una especializada es nivel 2");
+    eq(Plan.level("sw-m7"), 2, "Un apoyo de una optativa es nivel 2");
+    eq(Plan.level("fd-m1"), 4, "Un fundamento es nivel 4");
+    eq(Plan.displayName(Plan.findProgram("modelacion-matematica-y-computacional-i")),
+       "Modelación matemática y computacional I", "El nombre oficial conserva los números romanos");
+
+    var items = Plan.studyItems();
+    eq(items.length, 40, "Hay 40 módulos estudiables en la ruta");
+    var nivelesOrdenados = items.every(function (x, i) { return i === 0 || items[i - 1].level <= x.level; });
+    ok(nivelesOrdenados, "La ruta respeta el orden de niveles 1 → 2 → 4");
+    eq(items.filter(function (x) { return x.level === 4; }).length, 19, "Los 19 fundamentos van al final");
+
+    Store.state.topics = {}; Store.state.attempts = {};
+    var pr0 = Plan.progress();
+    eq(pr0.withContent, 4, "El plan arranca con 4 unidades con contenido");
+    ok(pr0.unitsTotal > 400, "El plan cuenta más de 400 unidades oficiales", pr0.unitsTotal);
+    eq(pr0.pct, 0, "Sin estudiar, el plan está al 0%");
+    Store.setTopic("fd-m1", { status: "dominado" });
+    Store.recordAttempt("fd-m1", { at: new Date().toISOString(), score: 5, total: 5, pct: 100, seconds: 10, answers: [] });
+    Store.setTopic("arq-m1", { status: "dominado" });
+    Store.recordAttempt("arq-m1", { at: new Date().toISOString(), score: 5, total: 5, pct: 100, seconds: 10, answers: [] });
+    eq(Plan.progress().pct, 0, "Fundamentos y apoyo no suman al % del plan");
+    eq(Plan.progress().fundamentos.done, 1, "El fundamento dominado cuenta en su propia barra");
+    Store.setTopic("cx-m1", { status: "dominado" });
+    Store.recordAttempt("cx-m1", { at: new Date().toISOString(), score: 5, total: 5, pct: 100, seconds: 10, answers: [] });
+    eq(Plan.progress().pct, 25, "Dominar 1 de las 4 unidades con contenido da 25%");
+    var bloques = Plan.blocks();
+    eq(bloques.map(function (b) { return b.id; }).join(), "basicas,especializadas,optativas,fundamentos",
+       "El panel agrupa por secciones del plan más fundamentos");
+    eq(bloques[0].withContent, 2, "Básicas: 2 unidades con contenido (DAA u1 y u6)");
+    var htmlProg = Views.programa("diseno-y-analisis-de-algoritmos");
+    ok(htmlProg.indexOf("Bibliografía oficial") !== -1, "El programa muestra su bibliografía oficial");
+    ok(htmlProg.indexOf('data-route="estudio/cx-m1"') !== -1, "El programa enlaza la lección de su unidad con contenido");
+    Store.state.topics = {}; Store.state.attempts = {};
 
   } catch (e) {
     fail++;
@@ -423,7 +478,7 @@
        plan.horasNecesarias + " h necesarias, " + plan.capacidadTotal + " h disponibles");
 
     var conContenido = plan.plan.filter(function (d) { return d.items.length; });
-    eq(conContenido[0].items[0].moduleId, "arq-m1",
+    eq(conContenido[0].items[0].moduleId, Plan.studyItems()[0].mod.id,
        "El horario empieza por el primer módulo de la ruta recomendada");
 
     var domingos = plan.plan.filter(function (d) { return d.esDomingo; });

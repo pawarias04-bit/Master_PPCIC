@@ -38,7 +38,7 @@
 
     // Define qué va en cada grupo. Las rutas que no existan se ignoran.
     var groups = [
-      { title: "GENERAL", routes: ["panel", "ruta", "horario", "disciplinas"] },
+      { title: "GENERAL", routes: ["panel", "ruta", "horario", "plan"] },
       { title: "ESTUDIO", routes: ["quiz", "simulacro", "evaluaciones", "tutor"] },
       { title: "AJUSTES", routes: ["recordatorios", "recomendaciones", "ajustes"] }
     ];
@@ -90,7 +90,7 @@
           '<path d="M11 11 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
         '</svg>' +
       '</span>' +
-      '<input id="dbSearchInput" type="text" placeholder="Buscar módulo o disciplina..." autocomplete="off" aria-label="Buscar">' +
+      '<input id="dbSearchInput" type="text" placeholder="Buscar programa o módulo..." autocomplete="off" aria-label="Buscar">' +
       '<div class="db-search-results" id="dbSearchResults" role="listbox"></div>';
     bar.insertBefore(search, right);
     wireSearch(search);
@@ -185,18 +185,21 @@
 
   function buildSearchIndex() {
     var out = [];
-    UI.disciplines().forEach(function (d) {
+    Plan.programs({ all: true }).forEach(function (p) {
+      var name = Plan.displayName(p);
+      var units = (p.units || []).map(function (u) { return u.title; }).join(" ");
       out.push({
-        title: d.name, sub: (d.modules || []).length + " módulos",
-        icon: d.icon, route: "disciplina/" + d.id,
-        hay: (d.name + " " + (d.short || "") + " " + (d.blurb || "")).toLowerCase()
+        title: name, sub: Plan.sectionShort(p.sectionId) + " · " + (p.units || []).length + " unidades",
+        icon: "▤", route: "programa/" + p.slug,
+        hay: (name + " " + units).toLowerCase()
       });
-      (d.modules || []).forEach(function (m) {
-        out.push({
-          title: m.title, sub: d.short || d.name,
-          icon: d.icon, route: "estudio/" + m.id,
-          hay: (m.title + " " + d.name + " " + (m.level || "")).toLowerCase()
-        });
+    });
+    Plan.studyItems().forEach(function (x) {
+      var ctx = Plan.contextLabel(x.mod.id);
+      out.push({
+        title: x.mod.title, sub: ctx,
+        icon: x.disc.icon, route: "estudio/" + x.mod.id,
+        hay: (x.mod.title + " " + ctx).toLowerCase()
       });
     });
     return out;
@@ -295,8 +298,8 @@
   function renderPanel() {
     var st = Store.settings();
     var ov = Store.overall(UI.curriculum());
+    var pr = Plan.progress();
     var next = nextStepLocal();
-    var discs = UI.disciplines();
     var cont = pickContinuing();
     var buckets = activityBuckets();
     var maxB = Math.max(1, buckets[0].count, buckets[1].count, buckets[2].count);
@@ -348,19 +351,22 @@
     }
     html.push('</div>'); // /db-banner
 
-    // 3 (hasta 5) tarjetas pequeñas: progreso por disciplina.
+    // Tarjetas pequeñas: un bloque por sección del plan + fundamentos previos.
+    var BLOCK_IC = { basicas: "▤", especializadas: "✦", optativas: "◈", fundamentos: "∑" };
     html.push('<div class="db-mini">');
-    discs.forEach(function (d) {
-      var dp = Store.disciplineProgress(d);
+    Plan.blocks().forEach(function (b) {
+      var count = b.id === "fundamentos"
+        ? b.studyDone + '/' + b.studyTotal + ' módulos'
+        : b.withContent + '/' + b.units + ' unidades';
       html.push(
-        '<div class="db-mini-card" data-action="go" data-route="disciplina/' + E(d.id) + '">' +
-          '<div class="db-mini-ic">' + (d.icon || "◆") + '</div>' +
+        '<div class="db-mini-card" data-action="go" data-route="' + E(b.route) + '">' +
+          '<div class="db-mini-ic">' + BLOCK_IC[b.id] + '</div>' +
           '<div class="db-mini-body">' +
-            '<div class="db-mini-count"><span>' + dp.modulesDone + '/' + dp.modulesTotal + ' módulos</span>' +
-              '<span class="dot"></span><span>' + dp.pct + '%</span></div>' +
-            '<div class="db-mini-title">' + E(d.short || d.name) + '</div>' +
+            '<div class="db-mini-count"><span>' + count + '</span>' +
+              '<span class="dot"></span><span>' + b.pct + '%</span></div>' +
+            '<div class="db-mini-title">' + E(b.id === "fundamentos" ? "Fundamentos" : b.label) + '</div>' +
           '</div>' +
-          '<button class="db-mini-more" aria-label="Más opciones" title="Abrir disciplina">⋯</button>' +
+          '<button class="db-mini-more" aria-label="Más opciones" title="Abrir">⋯</button>' +
         '</div>');
     });
     html.push('</div>'); // /db-mini
@@ -380,11 +386,11 @@
               '<span>' + (c.x.disc.icon || "✦") + '</span>' +
             '</div>' +
             '<div class="db-cc-body">' +
-              '<span class="db-cc-tag">' + E(c.x.disc.short || c.x.disc.name) + '</span>' +
+              '<span class="db-cc-tag">' + E(Plan.categoryLabel(Plan.category(c.x.mod.id))) + '</span>' +
               '<div class="db-cc-title">' + E(c.x.mod.title) + '</div>' +
               '<div class="db-cc-bar"><i style="width:' + c.p.pct + '%"></i></div>' +
               '<div class="db-cc-foot"><span>' + c.p.pct + '% · ' + (c.x.mod.hours || "—") + ' h</span>' +
-                '<span>' + E(c.x.mod.level || "") + '</span></div>' +
+                '<span>' + E(Plan.contextLabel(c.x.mod.id)) + '</span></div>' +
             '</div>' +
           '</div>');
       });
@@ -434,9 +440,11 @@
     html.push('<div class="db-stat-card">' +
       '<h3>Estadística <span class="btn btn-ghost btn-sm" data-action="go" data-route="evaluaciones">Detalle</span></h3>' +
       '<div class="db-ring-wrap">' +
-        '<div class="db-big-ring" style="--p:' + ov.pct + '"><div class="db-avatar-big">' + (greetingEmoji()) + '</div></div>' +
-        '<span class="db-big-pct">' + ov.pct + '%</span>' +
+        '<div class="db-big-ring" style="--p:' + pr.pct + '"><div class="db-avatar-big">' + (greetingEmoji()) + '</div></div>' +
+        '<span class="db-big-pct">' + pr.pct + '%</span>' +
       '</div>' +
+      '<div class="db-sub">Plan oficial: ' + pr.done + ' de ' + pr.withContent + ' unidades con contenido · ' +
+        pr.withContent + '/' + pr.unitsTotal + ' cubiertas</div>' +
       '<div class="db-greet">' + E(saludo) + ' 🔥</div>' +
       '<div class="db-sub">' + (racha >= 2 ? racha + " días seguidos — sigue así." :
         (ov.avgQuiz === null ? "Haz tu primer quiz para medir avance." :
@@ -510,14 +518,16 @@
   // un action principal (botón) que se añade a la derecha del hero.
   var HEROES = {
     ruta: { tag: "RUTA", ic: "⌁", title: "Ruta de estudio",
-      sub: "De fundamentos a especialización. Cada bloque se apoya en el anterior.",
+      sub: "Básicas, luego especializadas y optativas, y al final los fundamentos previos.",
       act: '<button class="btn btn-primary" data-action="go" data-route="horario">Ver horario de hoy</button>' },
     horario: { tag: "HORARIO", ic: "▦", title: "Horario diario",
       sub: "Qué estudiar cada día de aquí a la prueba. Los domingos son de repaso." },
-    disciplinas: { tag: "DISCIPLINAS", ic: "▤", title: "Las cinco disciplinas",
-      sub: "Cubren el perfil de egreso. Entra en cada una para ver módulos y biblioteca." },
-    disciplina: { tag: "DISCIPLINA", ic: "✦", title: "Disciplina",
-      sub: "Ruta interna, módulos y recursos de la disciplina." },
+    plan: { tag: "PLAN DE ESTUDIOS", ic: "▤", title: "Plan de estudios",
+      sub: "Plan oficial del PCIC: programas, unidades, temario y bibliografía." },
+    programa: { tag: "PROGRAMA", ic: "▤", title: "Programa",
+      sub: "Unidades, temario oficial, lecciones y bibliografía." },
+    fundamentos: { tag: "FUNDAMENTOS PREVIOS", ic: "∑", title: "Fundamentos previos",
+      sub: "Base útil fuera del temario oficial. Progreso aparte del plan." },
     estudio: { tag: "ESTUDIO", ic: "☰", title: "Estudio",
       sub: "Lee la lección, anota lo tuyo y evalúate con el quiz al terminar." },
     quiz: { tag: "QUIZ", ic: "◐", title: "Quiz por módulo",
@@ -575,39 +585,6 @@
     return out;
   }
 
-  /* ---------- Disciplinas: tarjetas tipo curso ---------- */
-
-  function renderDisciplinas() {
-    var html = [];
-    html.push('<div class="db-course-grid">');
-    UI.disciplines().forEach(function (d) {
-      var dp = Store.disciplineProgress(d);
-      var color = d.color || "#7c5cff";
-      var color2 = shade(color, -22);
-      var hours = (d.modules || []).reduce(function (a, m) { return a + (Number(m.hours) || 0); }, 0);
-      html.push(
-        '<div class="db-course" data-action="go" data-route="disciplina/' + E(d.id) + '">' +
-          '<div class="db-course-cover" style="background:linear-gradient(135deg,' + color + ' 0%,' + color2 + ' 100%)">' +
-            '<span>' + (d.icon || "◆") + '</span>' +
-          '</div>' +
-          '<div class="db-course-body">' +
-            '<div class="db-course-meta"><span>' + (d.modules || []).length + ' módulos</span>' +
-              '<span style="opacity:.5">·</span><span>' + hours + ' h</span>' +
-              '<span style="margin-left:auto;color:' + color + ';font-weight:700">' + dp.pct + '%</span></div>' +
-            '<h3 class="db-course-title">' + E(d.short || d.name) + '</h3>' +
-            '<p class="db-course-sub">' + E(d.blurb || "") + '</p>' +
-            '<div class="db-course-bar"><i style="width:' + dp.pct + '%"></i></div>' +
-            '<div class="db-course-foot">' +
-              '<span class="chip">' + dp.modulesDone + '/' + dp.modulesTotal + ' dominados</span>' +
-              '<span class="btn btn-sm btn-ghost">Abrir →</span>' +
-            '</div>' +
-          '</div>' +
-        '</div>');
-    });
-    html.push('</div>');
-    return html.join("");
-  }
-
   /* ---------- Patch del Views.panel + demás vistas ---------- */
 
   var panelOriginal = null;
@@ -627,7 +604,7 @@
     };
 
     // Vistas sencillas: envoltura con hero + HTML original.
-    ["ruta", "horario", "simulacro", "evaluaciones", "recordatorios",
+    ["ruta", "horario", "plan", "fundamentos", "simulacro", "evaluaciones", "recordatorios",
      "recomendaciones", "tutor", "ajustes"].forEach(function (name) {
       if (typeof Views[name] !== "function") return;
       originals[name] = Views[name];
@@ -640,34 +617,27 @@
       };
     });
 
-    // Disciplinas: reemplazo de la rejilla por tarjetas tipo curso.
-    if (typeof Views.disciplinas === "function") {
-      originals.disciplinas = Views.disciplinas;
-      Views.disciplinas = function () {
-        try { return wrapWithHero("disciplinas", renderDisciplinas()); }
-        catch (err) {
-          try { console.error("[dashboard-shell] disciplinas falló", err); } catch (e) {}
-          return originals.disciplinas.apply(Views, arguments);
-        }
-      };
-    }
-
-    // Disciplina individual: hero con icono/color/título reales.
-    if (typeof Views.disciplina === "function") {
-      originals.disciplina = Views.disciplina;
-      Views.disciplina = function (id) {
+    // Programa del plan: hero con su nombre y sección.
+    if (typeof Views.programa === "function") {
+      originals.programa = Views.programa;
+      Views.programa = function (slug) {
         try {
-          var d = UI.findDiscipline(id);
-          var ovr = d ? { title: d.name, sub: d.blurb || "", ic: d.icon || "✦", tag: "DISCIPLINA" } : null;
-          return wrapWithHero("disciplina", originals.disciplina.call(Views, id), ovr);
+          var p = Plan.findProgram(slug);
+          var campo = p ? Plan.campoOf(p) : null;
+          var ovr = p ? {
+            title: Plan.displayName(p),
+            sub: Plan.sectionShort(p.sectionId) + (campo ? " · " + campo : "") + " · " + (p.units || []).length + " unidades",
+            tag: "PROGRAMA"
+          } : null;
+          return wrapWithHero("programa", originals.programa.call(Views, slug), ovr);
         } catch (err) {
-          try { console.error("[dashboard-shell] disciplina falló", err); } catch (e) {}
-          return originals.disciplina.call(Views, id);
+          try { console.error("[dashboard-shell] programa falló", err); } catch (e) {}
+          return originals.programa.call(Views, slug);
         }
       };
     }
 
-    // Estudio (lección): hero con nombre del módulo + icono de la disciplina.
+    // Estudio (lección): hero con nombre del módulo y su lugar en el plan.
     if (typeof Views.estudio === "function") {
       originals.estudio = Views.estudio;
       Views.estudio = function (id) {
@@ -675,7 +645,7 @@
           var hit = UI.findModule(id);
           var ovr = hit ? {
             title: hit.mod.title,
-            sub: hit.disc.name + " · " + (hit.mod.hours || "—") + " h estimadas",
+            sub: Plan.contextLabel(hit.mod.id) + " · " + (hit.mod.hours || "—") + " h estimadas",
             ic: hit.disc.icon || "☰",
             tag: "ESTUDIO"
           } : null;
@@ -698,7 +668,7 @@
             if (hit) {
               ovr = {
                 title: "Quiz · " + hit.mod.title,
-                sub: hit.disc.name + " · " + (hit.mod.quiz || []).length + " preguntas",
+                sub: Plan.contextLabel(hit.mod.id) + " · " + (hit.mod.quiz || []).length + " preguntas",
                 ic: "◐", tag: "QUIZ"
               };
             }

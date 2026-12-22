@@ -176,6 +176,7 @@ p  { margin: 0 0 12px; color: var(--text-2); }
   padding: 18px;
 }
 .card + .card { margin-top: 14px; }
+.grid > .card + .card { margin-top: 0; }
 .card-h { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .card-h .grow { flex: 1; min-width: 0; }
 .card-h h3 { margin: 0; }

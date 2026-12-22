@@ -55,12 +55,15 @@ Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola
 
 - **Panel** — progreso global, promedio en quizzes, horas pendientes, cuenta atrás hasta la prueba,
   cuál es tu siguiente paso y qué módulos son tu prioridad de repaso.
-- **Ruta de estudio** — los 40 módulos ordenados de fundamentos a especialización, con un plan
-  estimado (¿te alcanzan las horas que tienes?) y aviso si el ritmo no da.
+- **Ruta de estudio** — los 40 módulos en el orden del plan oficial: básicas, luego especializadas
+  y optativas, y al final los fundamentos previos. Con plan estimado y aviso si el ritmo no da.
 - **Horario diario** — qué estudiar cada día, repartiendo lo pendiente por los días que quedan.
   Los domingos son de repaso y simulacro; si te atrasas, el plan se reajusta solo.
-- **Disciplinas** — cada área con su ruta interna, sus módulos, su avance y su biblioteca.
-- **Estudio** — la lección. Incluye autoevaluación de confianza (1–5) y notas personales por módulo.
+- **Plan de estudios** — el plan oficial del PCIC (Tomo II): secciones, programas, unidades con su
+  temario oficial, lecciones vinculadas y bibliografía. Las optativas se agrupan por campo.
+- **Fundamentos previos** — los módulos que no forman parte del temario oficial, con progreso aparte.
+- **Estudio** — la lección, con su lugar en el plan (unidad, material de apoyo o fundamentos).
+  Incluye autoevaluación de confianza (1–5) y notas personales por módulo.
 - **Quiz** — evaluación por módulo, con opciones mezcladas en cada intento y revisión de errores.
 - **Simulacro** — examen que cruza las cinco disciplinas, con temporizador y sin revelar respuestas hasta entregar.
 - **Evaluaciones** — historial completo de quizzes y simulacros, promedio por disciplina, pendientes de evaluar y puntos débiles.
@@ -105,7 +108,12 @@ directo a su lección y la revisión de cada fallo con su explicación. También
 ### Cómo se calcula el progreso
 
 Cada módulo vale 100%: **50% por la lección** (marcada como *estudiando* o *dominado*) y
-**50% por aprobar su quiz** con 70% o más. El progreso global es la media de los 40 módulos.
+**50% por aprobar su quiz** con 70% o más.
+
+El **progreso del plan** es la media de las unidades oficiales que ya tienen lección propia
+(«con contenido»). Junto a él se muestra la cobertura: cuántas de las unidades oficiales tienen
+lección. El material de apoyo se estudia igual, pero no suma al plan, y los fundamentos previos
+llevan su propia barra. La clasificación de cada módulo está en `tools/mapeo-legacy.md`.
 
 ---
 
@@ -192,7 +200,8 @@ styles.css          Sistema de diseño (tema claro y oscuro, responsive)
 js/store.js         Estado, progreso, quizzes, recordatorios (localStorage)
 js/ai.js            Cliente del Tutor IA y renderizado de Markdown
 js/ui.js            Utilidades de interfaz y búsqueda en el currículo
-js/views.js         Panel, ruta, disciplinas, lección
+js/plan.js          Acceso al plan oficial: estados de unidad, niveles, orden y progreso
+js/views.js         Panel, ruta, plan de estudios, programa, fundamentos, lección
 js/views2.js        Quiz, evaluaciones, recordatorios, recomendaciones, tutor, ajustes
 js/simulacro.js     Examen cruzado: selección ponderada, temporizador y corrección
 js/horario.js       Planificador diario y reparto del temario

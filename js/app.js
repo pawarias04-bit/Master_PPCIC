@@ -11,8 +11,9 @@
     panel: "Panel",
     ruta: "Ruta de estudio",
     horario: "Horario diario",
-    disciplinas: "Disciplinas",
-    disciplina: "Disciplina",
+    plan: "Plan de estudios",
+    programa: "Programa",
+    fundamentos: "Fundamentos previos",
     estudio: "Estudio",
     quiz: "Quiz",
     simulacro: "Simulacro",
@@ -47,8 +48,9 @@
     switch (r.name) {
       case "ruta": out = Views.ruta(); break;
       case "horario": out = Views.horario(); break;
-      case "disciplinas": out = Views.disciplinas(); break;
-      case "disciplina": out = Views.disciplina(r.arg); break;
+      case "plan": out = Views.plan(); break;
+      case "programa": out = Views.programa(r.arg); break;
+      case "fundamentos": out = Views.fundamentos(); break;
       case "estudio": out = Views.estudio(r.arg); break;
       case "quiz": out = Views.quiz(r.arg); break;
       case "simulacro": out = Views.simulacro(); break;
@@ -69,8 +71,7 @@
       var it = items[i];
       var route = it.getAttribute("data-route");
       var on = (route === r.name) ||
-        (r.name === "disciplina" && route === "disciplinas") ||
-        (r.name === "estudio" && route === "disciplinas");
+        (route === "plan" && ["programa", "fundamentos", "estudio"].indexOf(r.name) !== -1);
       it.classList.toggle("active", on);
     }
 
@@ -88,24 +89,24 @@
   App.rerender = render;
 
   function updateGlobalBar() {
-    var ov = Store.overall(UI.curriculum());
+    var pr = Plan.progress();
     var bar = document.getElementById("globalBar");
     var pct = document.getElementById("globalPct");
-    if (bar) bar.style.width = ov.pct + "%";
-    if (pct) pct.textContent = ov.pct + "%";
+    if (bar) bar.style.width = pr.pct + "%";
+    if (pct) pct.textContent = pr.pct + "%";
   }
 
   function updateCountdown() {
     var box = document.getElementById("sideCountdown");
     if (!box) return;
     var d = Store.daysToExam();
-    var ov = Store.overall(UI.curriculum());
+    var pr = Plan.progress();
     if (d === null) {
       box.innerHTML = "<b>Sin fecha de prueba</b><br>Fíjala en Ajustes para ver la cuenta atrás.";
     } else if (d < 0) {
       box.innerHTML = "<b>La fecha ya pasó</b><br>Actualízala en Ajustes.";
     } else {
-      box.innerHTML = "<b>" + d + " días</b> para la prueba<br>" + ov.modulesDone + "/" + ov.modulesTotal + " módulos dominados";
+      box.innerHTML = "<b>" + d + " días</b> para la prueba<br>" + pr.done + "/" + pr.withContent + " unidades del plan dominadas";
     }
   }
 
