@@ -1,6 +1,6 @@
 /* ============================================================
    bibliografia.js — catálogo deduplicado
-   AUTOGENERADO por tools/extract-plan.js el 2026-12-17T03:53:29.102Z
+   AUTOGENERADO por tools/extract-plan.js el 2026-12-22T02:34:36.884Z
    NO editar a mano: regenerar con  node tools/extract-plan.js --pdf <ruta>
    ============================================================ */
 window.BIBLIOGRAFIA = {
@@ -2920,7 +2920,7 @@ window.BIBLIOGRAFIA = {
       "raw": "Maurice Herlihy y Nir, The Art of Multiprocessor Programming , Morgan Kaufmann, 2008.",
       "normalized": "maurice herlihy y nir the art of multiprocessor programming morgan kaufmann 2008",
       "usedIn": [
-        "prog-programaci-o-n-concurrente"
+        "prog-programacion-concurrente"
       ],
       "usedCount": 1,
       "kinds": [
@@ -2932,7 +2932,7 @@ window.BIBLIOGRAFIA = {
       "raw": "Gadi Taubenfeld, Synchronization Algorithms and Concurrent Programming , Prentice Hall, 2006.",
       "normalized": "gadi taubenfeld synchronization algorithms and concurrent programming prentice hall 2006",
       "usedIn": [
-        "prog-programaci-o-n-concurrente"
+        "prog-programacion-concurrente"
       ],
       "usedCount": 1,
       "kinds": [
@@ -2944,7 +2944,7 @@ window.BIBLIOGRAFIA = {
       "raw": "Brian Goetz, Tim Peierls, Joshua Bloch, Joseph Bow, Java Concurrency in Practice , Addison-Wesley Professional, 2006.",
       "normalized": "brian goetz tim peierls joshua bloch joseph bow java concurrency in practice addison wesley professional 2006",
       "usedIn": [
-        "prog-programaci-o-n-concurrente"
+        "prog-programacion-concurrente"
       ],
       "usedCount": 1,
       "kinds": [
@@ -2956,7 +2956,7 @@ window.BIBLIOGRAFIA = {
       "raw": "John L. Hennessy, David A. Patterson , Computer Architecture, Fourth Edition: A Quantitative Approach (Paperback) , Morgan KaufmannHagit Attiya, Jennifer Welch, Wiley-Interscience , 2004.",
       "normalized": "john l hennessy david a patterson computer architecture fourth edition a quantitative approach paperback morgan kaufmann",
       "usedIn": [
-        "prog-programaci-o-n-concurrente"
+        "prog-programacion-concurrente"
       ],
       "usedCount": 1,
       "kinds": [
@@ -4470,7 +4470,7 @@ window.BIBLIOGRAFIA = {
       "raw": "González, R. C. and P. Woods, Digital Image Processing , 2nd ed., Addison - Wesley, 2002 Pratt, W. D., Digital Image Processing , Wiley Interscience, Second Edition, 1991 Jain, A. K., Fundamentals of Digital Image Processing , Prentice Hall, 1989 Lira, J., Introducción al Tratamiento Digital de Imágenes, Fondo de Cultura Económica, 2002 Wahl, F. W., Digital Image Signal Processing, Artech House, 1987",
       "normalized": "gonzalez r c and p woods digital image processing 2nd ed addison wesley 2002 pratt w d digital image processing wiley in",
       "usedIn": [
-        "prog-pro-cesamiento-digital-de-imagenes"
+        "prog-procesamiento-digital-de-imagenes"
       ],
       "usedCount": 1,
       "kinds": [
@@ -4482,7 +4482,7 @@ window.BIBLIOGRAFIA = {
       "raw": "148 Bow, S. T., Pattern Recognition and Image Processing , Marcel Dekker, Inc., 1992 Macovski, A., Medical imaging systems , Prentice Hall, 1985 Ronsefeld, A. and A. C. Kak, Digital Picture Processing , Academic Press, 1982",
       "normalized": "148 bow s t pattern recognition and image processing marcel dekker inc 1992 macovski a medical imaging systems prentice ",
       "usedIn": [
-        "prog-pro-cesamiento-digital-de-imagenes"
+        "prog-procesamiento-digital-de-imagenes"
       ],
       "usedCount": 1,
       "kinds": [
@@ -4858,7 +4858,7 @@ window.BIBLIOGRAFIA = {
       "raw": "Mario Gutierrez, F. Vexo, Daniel Thalmann, “Stepping into Virtual Reality”, Spinger Verlag, 2008.",
       "normalized": "mario gutierrez f vexo daniel thalmann stepping into virtual reality spinger verlag 2008",
       "usedIn": [
-        "prog-realidad-virtua-l"
+        "prog-realidad-virtual"
       ],
       "usedCount": 1,
       "kinds": [
@@ -4870,7 +4870,7 @@ window.BIBLIOGRAFIA = {
       "raw": "Michael Haller,Mark Billinghurst, Bruce Thomas (Editores). “Emerging Technologies of Augmented Reality: Interfaces and Design”, IGI Global, 2006 Grigore Burdea, Philippe Coiffet, “Virtual Reality Technology”, Wiley-Interscience, 2003 Gerard Jounghyun Kim, “Designing Virtual Reality Systems:The Structured Approach”, Springer, 2005 Dengzhe Ma , Jürgen Gausemeier , Xiumin Fan , Michael Grafe , “ Virtual Reality & Augmented Reality in Industry, Springer, 2011 Doug A. Bowman , Ernst Kruijff , Joseph J. LaViola , Ivan Poupyrev, “ 3D User Interfaces: Theory and Practice”, Addison- Wesley Professional; 2004",
       "normalized": "michael haller mark billinghurst bruce thomas editores emerging technologies of augmented reality interfaces and design ",
       "usedIn": [
-        "prog-realidad-virtua-l"
+        "prog-realidad-virtual"
       ],
       "usedCount": 1,
       "kinds": [
@@ -4882,7 +4882,7 @@ window.BIBLIOGRAFIA = {
       "raw": "Peter Mihai Antoniac, “ New User Interfaces for Mobile Devices Using Augmented Reality: Expanding the Interaction by Intuitive Gesture Recognition”, VDM Verlag Dr. Müller, 2008 Brian C. Nelson, Benjamin E. Erlandson, “Design for Learning in Virtual Worlds”, Routledge; 2012 Maiga Chang , Wu-Yuin Hwang, Ming-Puu Chen, Wolfgang Mueller, “Edutainment Technologies. Educational Games and Virtual Reality/Augmented Reality Applications: 6th International Conference on E-learning and Games, Applications, incl.",
       "normalized": "peter mihai antoniac new user interfaces for mobile devices using augmented reality expanding the interaction by intuiti",
       "usedIn": [
-        "prog-realidad-virtua-l"
+        "prog-realidad-virtual"
       ],
       "usedCount": 1,
       "kinds": [
@@ -4894,7 +4894,7 @@ window.BIBLIOGRAFIA = {
       "raw": "Internet/Web, and HCI”, Springer 2011 Ralph Schroeder (Editor), Ann-Sofie Axelsson (Editor), “Avatars at Work and Play: Collaboration and Interaction in Shared Virtual Environments”, Springer 2010 Nadia Magnenat-Thalmann (Editor), N. Ichalkaranje (Editor),”New Advances in Virtual Humans: Artificial Intelligence Environment”, Springer, 2010",
       "normalized": "internet web and hci springer 2011 ralph schroeder editor ann sofie axelsson editor avatars at work and play collaborati",
       "usedIn": [
-        "prog-realidad-virtua-l"
+        "prog-realidad-virtual"
       ],
       "usedCount": 1,
       "kinds": [
@@ -6049,9 +6049,9 @@ window.BIBLIOGRAFIA = {
         "prog-seminario-de-orientacion",
         "prog-seminario-de-investigacion-i",
         "prog-coloquio-de-investigacion-i",
-        "prog-semin-ario-de-investigacion-ii",
+        "prog-seminario-de-investigacion-ii",
         "prog-coloquio-de-investigacion-ii",
-        "prog-seminari-o-para-la-obtencion-del-grado"
+        "prog-seminario-para-la-obtencion-del-grado"
       ],
       "usedCount": 6,
       "kinds": [

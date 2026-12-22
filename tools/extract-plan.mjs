@@ -221,6 +221,39 @@ function parseDenominacion(lines) {
   return { name };
 }
 
+// ---------- Normalización ortográfica de nombres ----------
+// El PDF trae nombres sin tilde ("AUTOMATAS") y palabras partidas por la
+// extracción de texto ("PROGRAMACI Ó N", "VIRTUA L"). Se corrigen solo las
+// palabras listadas aquí; el nombre literal se conserva en nameRaw.
+
+const NAME_ACCENTS = {
+  ADMINISTRACION: "ADMINISTRACIÓN", ANALISIS: "ANÁLISIS", AUTOMATAS: "AUTÓMATAS",
+  CIENTIFICA: "CIENTÍFICA", COMPUTACION: "COMPUTACIÓN", COMPUTO: "CÓMPUTO",
+  CRIPTOGRAFIA: "CRIPTOGRAFÍA", EVALUACION: "EVALUACIÓN", GEOMETRIA: "GEOMETRÍA",
+  GRAFICACION: "GRAFICACIÓN", INVESTIGACION: "INVESTIGACIÓN", LOGICA: "LÓGICA",
+  OBTENCION: "OBTENCIÓN", ORIENTACION: "ORIENTACIÓN", PROGRAMACION: "PROGRAMACIÓN",
+  TECNOLOGIA: "TECNOLOGÍA", TEORIA: "TEORÍA"
+};
+
+// Palabras que el PDF parte en fragmentos: si unir 2 o 3 fragmentos
+// consecutivos da una de estas, se unen.
+const NAME_JOINS = new Set(["PROGRAMACIÓN", "PROCESAMIENTO", "SEMINARIO", "SEÑALES", "VIRTUAL"]);
+
+function normalizeName(raw) {
+  const tokens = raw.toLocaleUpperCase("es").split(" ").filter(Boolean);
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    let joined = null;
+    for (const n of [3, 2]) {
+      const cand = tokens.slice(i, i + n).join("");
+      if (i + n <= tokens.length && NAME_JOINS.has(cand)) { joined = cand; i += n - 1; break; }
+    }
+    const w = joined || tokens[i];
+    out.push(NAME_ACCENTS[w] || w);
+  }
+  return out.join(" ");
+}
+
 function parseCaracter(lines) {
   // Valores: "Obligatoria", "Obligatoria de elección", "Optativa".
   // Aparece en una línea tabular; buscamos la cadena directamente.
@@ -707,7 +740,8 @@ function parseProgram(block, sectionKey) {
 
   const den = parseDenominacion(lines);
   if (den.anomaly) anomalies.push(den.anomaly);
-  const name = den.name;
+  const nameRaw = den.name;
+  const name = normalizeName(nameRaw);
 
   const caracter = parseCaracter(lines);
   if (!caracter) anomalies.push("caracter-no-encontrado");
@@ -757,6 +791,7 @@ function parseProgram(block, sectionKey) {
     id: programId,
     slug,
     name,
+    nameRaw,
     sectionId: meta.sectionId,
     campoId: meta.campoId,
     caracter: caracter || "",

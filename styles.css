@@ -444,7 +444,7 @@ select { cursor: pointer; }
 
 .res { display: flex; gap: 11px; align-items: flex-start; padding: 11px 13px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .res .ico { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; background: var(--bg-3); }
-.res .grow { flex: 1; min-width: 0; }
+.res .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .res .t { font-weight: 550; font-size: 13.5px; }
 .res .a { font-size: 12.5px; color: var(--text-3); }
 .res .n { font-size: 12.5px; color: var(--text-2); margin-top: 3px; }
@@ -503,6 +503,10 @@ details.week .week-body { padding: 0 15px 13px; }
 /* ---------- Utilidades ---------- */
 
 .spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Anterior / siguiente de la lección: los títulos largos se parten en líneas. */
+.lesson-nav { flex-wrap: wrap; }
+.lesson-nav .btn { white-space: normal; max-width: 100%; text-align: left; }
+.lesson-nav .btn:last-child { margin-left: auto; text-align: right; }
 .gap { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 .mt { margin-top: 18px; } .mt-sm { margin-top: 10px; } .mb { margin-bottom: 18px; }
 .divider { height: 1px; background: var(--line); margin: 22px 0; }
@@ -533,6 +537,8 @@ details.week .week-body { padding: 0 15px 13px; }
   .mini-progress { gap: 6px; }
   .view { padding-bottom: 34px; }
   .msg { max-width: 92%; }
+  /* Las tablas anchas de las lecciones se desplazan dentro de su caja. */
+  .lesson table { display: block; overflow-x: auto; }
   .chat-wrap { height: calc(100vh - 230px); }
   /* En pantallas estrechas los botones de acción ocupan el ancho completo. */
   .modal-b .btn-row .btn, .modal-f .btn { flex: 1 1 auto; justify-content: center; }

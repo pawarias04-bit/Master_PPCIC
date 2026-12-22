@@ -204,7 +204,7 @@
     var quizHtml = Views.quiz();
     ok(quizHtml.indexOf("Fundamentos previos") !== -1 && quizHtml.indexOf("Especializadas") !== -1,
        "La lista de quizzes se agrupa por bloques del plan");
-    ok(quizHtml.indexOf("Diseño y analisis de algoritmos · Unidad 1") !== -1,
+    ok(quizHtml.indexOf("Diseño y análisis de algoritmos · Unidad 1") !== -1,
        "Cada quiz muestra su lugar en el plan");
     var recHtml = Views.recomendaciones();
     ok(recHtml.indexOf("Bibliografía oficial de las materias obligatorias") !== -1,
@@ -220,7 +220,7 @@
        "El tutor anclado a una unidad recibe su título");
     ok(sysU.indexOf("no tiene lección propia") !== -1, "El tutor sabe que la unidad no tiene lección");
     ok(sysU.indexOf("Subtemas oficiales: 2.") !== -1, "El tutor recibe los subtemas oficiales de la unidad");
-    ok(Views.tutor().indexOf('selected>Diseño y analisis de algoritmos · Unidad 2') !== -1,
+    ok(Views.tutor().indexOf('selected>Diseño y análisis de algoritmos · Unidad 2') !== -1,
        "El selector del tutor muestra la unidad anclada");
     Views.tutorState.ctxModule = "u:diseno-y-analisis-de-algoritmos:1";
     ok(Views.tutorSystemPrompt().indexOf("tiene la lección") !== -1, "Para una unidad con contenido, el tutor nombra su lección");
@@ -334,6 +334,17 @@
     eq(Plan.level("fd-m1"), 4, "Un fundamento es nivel 4");
     eq(Plan.displayName(Plan.findProgram("modelacion-matematica-y-computacional-i")),
        "Modelación matemática y computacional I", "El nombre oficial conserva los números romanos");
+    eq(Plan.findProgram("automatas-y-lenguajes-formales").name, "AUTÓMATAS Y LENGUAJES FORMALES",
+       "Los nombres del plan llevan tilde aunque el PDF no la traiga");
+    eq(Plan.findProgram("automatas-y-lenguajes-formales").nameRaw, "AUTOMATAS Y LENGUAJES FORMALES",
+       "El nombre literal del PDF se conserva en nameRaw");
+    ok(Plan.findProgram("programacion-concurrente") !== null && Plan.findProgram("programaci-o-n-concurrente") === null,
+       "Las palabras partidas por la extracción se unen y el slug queda limpio");
+    // Tokens de una letra válidos: conjunciones, preposición y el romano I.
+    var conEspacioRaro = Plan.programs({ all: true }).filter(function (p) {
+      return p.name.split(" ").some(function (t) { return t.length === 1 && ["Y", "O", "E", "A", "I", "-"].indexOf(t) === -1; });
+    });
+    eq(conEspacioRaro.map(function (p) { return p.name; }).join(" | "), "", "Ningún nombre del plan conserva letras sueltas");
 
     var items = Plan.studyItems();
     eq(items.length, 40, "Hay 40 módulos estudiables en la ruta");

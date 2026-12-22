@@ -1,12 +1,12 @@
 /* ============================================================
    plan-estudios.js — 72 programas del PCIC Tomo II
-   AUTOGENERADO por tools/extract-plan.js el 2026-12-17T03:53:29.095Z
+   AUTOGENERADO por tools/extract-plan.js el 2026-12-22T02:34:36.876Z
    NO editar a mano: regenerar con  node tools/extract-plan.js --pdf <ruta>
    ============================================================ */
 window.PLAN = {
   "meta": {
     "source": "pp_computacion_tomo_ii.pdf",
-    "extractedAt": "2026-12-17T03:53:29.095Z",
+    "extractedAt": "2026-12-22T02:34:36.875Z",
     "examDate": "2027-04-08",
     "totalPages": 208,
     "version": 2
@@ -21,6 +21,7 @@ window.PLAN = {
           "id": "prog-arquitectura-de-computadoras",
           "slug": "arquitectura-de-computadoras",
           "name": "ARQUITECTURA DE COMPUTADORAS",
+          "nameRaw": "ARQUITECTURA DE COMPUTADORAS",
           "sectionId": "basicas",
           "campoId": null,
           "caracter": "obligatoria",
@@ -296,7 +297,8 @@ window.PLAN = {
         {
           "id": "prog-automatas-y-lenguajes-formales",
           "slug": "automatas-y-lenguajes-formales",
-          "name": "AUTOMATAS Y LENGUAJES FORMALES",
+          "name": "AUTÓMATAS Y LENGUAJES FORMALES",
+          "nameRaw": "AUTOMATAS Y LENGUAJES FORMALES",
           "sectionId": "basicas",
           "campoId": null,
           "caracter": "obligatoria",
@@ -464,7 +466,8 @@ window.PLAN = {
         {
           "id": "prog-diseno-y-analisis-de-algoritmos",
           "slug": "diseno-y-analisis-de-algoritmos",
-          "name": "DISEÑO Y ANALISIS DE ALGORITMOS",
+          "name": "DISEÑO Y ANÁLISIS DE ALGORITMOS",
+          "nameRaw": "DISEÑO Y ANALISIS DE ALGORITMOS",
           "sectionId": "basicas",
           "campoId": null,
           "caracter": "obligatoria",
@@ -687,7 +690,8 @@ window.PLAN = {
         {
           "id": "prog-programacion-avanzada",
           "slug": "programacion-avanzada",
-          "name": "PROGRAMACION AVANZADA",
+          "name": "PROGRAMACIÓN AVANZADA",
+          "nameRaw": "PROGRAMACION AVANZADA",
           "sectionId": "basicas",
           "campoId": null,
           "caracter": "obligatoria",
@@ -901,6 +905,7 @@ window.PLAN = {
           "id": "prog-ingenieria-de-software",
           "slug": "ingenieria-de-software",
           "name": "INGENIERÍA DE SOFTWARE",
+          "nameRaw": "INGENIERÍA DE SOFTWARE",
           "sectionId": "especializadas",
           "campoId": null,
           "caracter": "obligatoria-eleccion",
@@ -1205,6 +1210,7 @@ window.PLAN = {
           "id": "prog-inteligencia-artificial",
           "slug": "inteligencia-artificial",
           "name": "INTELIGENCIA ARTIFICIAL",
+          "nameRaw": "INTELIGENCIA ARTIFICIAL",
           "sectionId": "especializadas",
           "campoId": null,
           "caracter": "obligatoria-eleccion",
@@ -1589,7 +1595,8 @@ window.PLAN = {
         {
           "id": "prog-logica-computacional",
           "slug": "logica-computacional",
-          "name": "LOGICA COMPUTACIONAL",
+          "name": "LÓGICA COMPUTACIONAL",
+          "nameRaw": "LOGICA COMPUTACIONAL",
           "sectionId": "especializadas",
           "campoId": null,
           "caracter": "obligatoria-eleccion",
@@ -1867,6 +1874,7 @@ window.PLAN = {
           "id": "prog-modelacion-matematica-y-computacional-i",
           "slug": "modelacion-matematica-y-computacional-i",
           "name": "MODELACIÓN MATEMÁTICA Y COMPUTACIONAL I",
+          "nameRaw": "MODELACIÓN MATEMÁTICA Y COMPUTACIONAL I",
           "sectionId": "especializadas",
           "campoId": null,
           "caracter": "obligatoria-eleccion",
@@ -2156,6 +2164,7 @@ window.PLAN = {
           "id": "prog-redes-de-computadoras",
           "slug": "redes-de-computadoras",
           "name": "REDES DE COMPUTADORAS",
+          "nameRaw": "REDES DE COMPUTADORAS",
           "sectionId": "especializadas",
           "campoId": null,
           "caracter": "obligatoria-eleccion",
@@ -2761,6 +2770,7 @@ window.PLAN = {
           "id": "prog-vision-computacional",
           "slug": "vision-computacional",
           "name": "VISIÓN COMPUTACIONAL",
+          "nameRaw": "VISIÓN COMPUTACIONAL",
           "sectionId": "especializadas",
           "campoId": null,
           "caracter": "obligatoria-eleccion",
@@ -3141,6 +3151,7 @@ window.PLAN = {
               "id": "prog-computacion-cientifica-i",
               "slug": "computacion-cientifica-i",
               "name": "COMPUTACIÓN CIENTÍFICA I",
+              "nameRaw": "COMPUTACIÓN CIENTÍFICA I",
               "sectionId": "optativas",
               "campoId": "cc",
               "caracter": "optativa",
@@ -3272,6 +3283,7 @@ window.PLAN = {
               "id": "prog-modelacion-matematica-y-computacional-ii",
               "slug": "modelacion-matematica-y-computacional-ii",
               "name": "MODELACIÓN MATEMÁTICA Y COMPUTACIONAL II",
+              "nameRaw": "MODELACIÓN MATEMÁTICA Y COMPUTACIONAL II",
               "sectionId": "optativas",
               "campoId": "cc",
               "caracter": "optativa",
@@ -3520,7 +3532,8 @@ window.PLAN = {
             {
               "id": "prog-temas-selectos-de-computacion-cientifica",
               "slug": "temas-selectos-de-computacion-cientifica",
-              "name": "TEMAS SELECTOS DE COMPUTACIÓN CIENTIFICA",
+              "name": "TEMAS SELECTOS DE COMPUTACIÓN CIENTÍFICA",
+              "nameRaw": "TEMAS SELECTOS DE COMPUTACIÓN CIENTIFICA",
               "sectionId": "optativas",
               "campoId": "cc",
               "caracter": "optativa",
@@ -3584,6 +3597,7 @@ window.PLAN = {
               "id": "prog-agentes-autonomos-y-multiagentes",
               "slug": "agentes-autonomos-y-multiagentes",
               "name": "AGENTES AUTÓNOMOS Y MULTIAGENTES",
+              "nameRaw": "AGENTES AUTÓNOMOS Y MULTIAGENTES",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -3730,6 +3744,7 @@ window.PLAN = {
               "id": "prog-aprendizaje-automatizado",
               "slug": "aprendizaje-automatizado",
               "name": "APRENDIZAJE AUTOMATIZADO",
+              "nameRaw": "APRENDIZAJE AUTOMATIZADO",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -3998,6 +4013,7 @@ window.PLAN = {
               "id": "prog-atractores-y-caos-en-sistemas-complejos",
               "slug": "atractores-y-caos-en-sistemas-complejos",
               "name": "ATRACTORES Y CAOS EN SISTEMAS COMPLEJOS",
+              "nameRaw": "ATRACTORES Y CAOS EN SISTEMAS COMPLEJOS",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -4609,7 +4625,8 @@ window.PLAN = {
             {
               "id": "prog-computacion-evolutiva",
               "slug": "computacion-evolutiva",
-              "name": "COMPUTACION EVOLUTIVA",
+              "name": "COMPUTACIÓN EVOLUTIVA",
+              "nameRaw": "COMPUTACION EVOLUTIVA",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -4840,6 +4857,7 @@ window.PLAN = {
               "id": "prog-interfaces-inteligentes",
               "slug": "interfaces-inteligentes",
               "name": "INTERFACES INTELIGENTES",
+              "nameRaw": "INTERFACES INTELIGENTES",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -5006,6 +5024,7 @@ window.PLAN = {
               "id": "prog-sistemas-basados-en-el-conocimiento-y-administracion-del-con",
               "slug": "sistemas-basados-en-el-conocimiento-y-administracion-del-con",
               "name": "SISTEMAS BASADOS EN EL CONOCIMIENTO Y ADMINISTRACIÓN DEL CONOCIMIENTO",
+              "nameRaw": "SISTEMAS BASADOS EN EL CONOCIMIENTO Y ADMINISTRACIÓN DEL CONOCIMIENTO",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -5151,6 +5170,7 @@ window.PLAN = {
               "id": "prog-sistemas-expertos",
               "slug": "sistemas-expertos",
               "name": "SISTEMAS EXPERTOS",
+              "nameRaw": "SISTEMAS EXPERTOS",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -5247,6 +5267,7 @@ window.PLAN = {
               "id": "prog-sistemas-multiagente-reactivos-agentes-basados-en-el-comport",
               "slug": "sistemas-multiagente-reactivos-agentes-basados-en-el-comport",
               "name": "SISTEMAS MULTIAGENTE REACTIVOS AGENTES BASADOS EN EL COMPORTAMIENTO",
+              "nameRaw": "SISTEMAS MULTIAGENTE REACTIVOS AGENTES BASADOS EN EL COMPORTAMIENTO",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -5413,6 +5434,7 @@ window.PLAN = {
               "id": "prog-temas-selectos-de-inteligencia-artificial",
               "slug": "temas-selectos-de-inteligencia-artificial",
               "name": "TEMAS SELECTOS DE INTELIGENCIA ARTIFICIAL",
+              "nameRaw": "TEMAS SELECTOS DE INTELIGENCIA ARTIFICIAL",
               "sectionId": "optativas",
               "campoId": "ia",
               "caracter": "optativa",
@@ -5475,7 +5497,8 @@ window.PLAN = {
             {
               "id": "prog-administracion-de-proyectos",
               "slug": "administracion-de-proyectos",
-              "name": "ADMINISTRACION DE PROYECTOS",
+              "name": "ADMINISTRACIÓN DE PROYECTOS",
+              "nameRaw": "ADMINISTRACION DE PROYECTOS",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -5793,6 +5816,7 @@ window.PLAN = {
               "id": "prog-arquitectura-y-diseno-de-software",
               "slug": "arquitectura-y-diseno-de-software",
               "name": "ARQUITECTURA Y DISEÑO DE SOFTWARE",
+              "nameRaw": "ARQUITECTURA Y DISEÑO DE SOFTWARE",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -6031,6 +6055,7 @@ window.PLAN = {
               "id": "prog-bases-de-datos-i",
               "slug": "bases-de-datos-i",
               "name": "BASES DE DATOS I",
+              "nameRaw": "BASES DE DATOS I",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -6258,6 +6283,7 @@ window.PLAN = {
               "id": "prog-bases-de-datos-ii",
               "slug": "bases-de-datos-ii",
               "name": "BASES DE DATOS II",
+              "nameRaw": "BASES DE DATOS II",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -6651,7 +6677,8 @@ window.PLAN = {
             {
               "id": "prog-diseno-y-evaluacion-de-interfaces-usuario-i",
               "slug": "diseno-y-evaluacion-de-interfaces-usuario-i",
-              "name": "DISEÑO Y EVALUACION DE INTERFACES USUARIO I",
+              "name": "DISEÑO Y EVALUACIÓN DE INTERFACES USUARIO I",
+              "nameRaw": "DISEÑO Y EVALUACION DE INTERFACES USUARIO I",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -6928,6 +6955,7 @@ window.PLAN = {
               "id": "prog-ingenieria-de-software-orientada-a-objetos",
               "slug": "ingenieria-de-software-orientada-a-objetos",
               "name": "INGENIERÍA DE SOFTWARE ORIENTADA A OBJETOS",
+              "nameRaw": "INGENIERÍA DE SOFTWARE ORIENTADA A OBJETOS",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -7106,6 +7134,7 @@ window.PLAN = {
               "id": "prog-normatividad-y-buenas-practicas",
               "slug": "normatividad-y-buenas-practicas",
               "name": "NORMATIVIDAD Y BUENAS PRÁCTICAS",
+              "nameRaw": "NORMATIVIDAD Y BUENAS PRÁCTICAS",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -7515,9 +7544,10 @@ window.PLAN = {
               ]
             },
             {
-              "id": "prog-programaci-o-n-concurrente",
-              "slug": "programaci-o-n-concurrente",
-              "name": "PROGRAMACI Ó N CONCURRENTE",
+              "id": "prog-programacion-concurrente",
+              "slug": "programacion-concurrente",
+              "name": "PROGRAMACIÓN CONCURRENTE",
+              "nameRaw": "PROGRAMACI Ó N CONCURRENTE",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -7535,7 +7565,7 @@ window.PLAN = {
               "objetivosEspecificos": [],
               "units": [
                 {
-                  "id": "u-programaci-o-n-concurrente-1",
+                  "id": "u-programacion-concurrente-1",
                   "num": 1,
                   "title": "Introducción.",
                   "hoursT": 4,
@@ -7544,7 +7574,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-2",
+                  "id": "u-programacion-concurrente-2",
                   "num": 2,
                   "title": "Exclusión mutua.",
                   "hoursT": 4,
@@ -7566,7 +7596,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-3",
+                  "id": "u-programacion-concurrente-3",
                   "num": 3,
                   "title": "Objetos concurrentes",
                   "hoursT": 4,
@@ -7584,7 +7614,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-4",
+                  "id": "u-programacion-concurrente-4",
                   "num": 4,
                   "title": "Fundamentos de memoria compartida",
                   "hoursT": 4,
@@ -7598,7 +7628,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-5",
+                  "id": "u-programacion-concurrente-5",
                   "num": 5,
                   "title": "El poder relativo de operaciones primitivas de sincronización.",
                   "hoursT": 4,
@@ -7607,7 +7637,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-6",
+                  "id": "u-programacion-concurrente-6",
                   "num": 6,
                   "title": "La universalidad del consenso",
                   "hoursT": 4,
@@ -7616,7 +7646,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-7",
+                  "id": "u-programacion-concurrente-7",
                   "num": 7,
                   "title": "Candados de spin y contención",
                   "hoursT": 4,
@@ -7625,7 +7655,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-8",
+                  "id": "u-programacion-concurrente-8",
                   "num": 8,
                   "title": "Listas ligadas",
                   "hoursT": 4,
@@ -7634,7 +7664,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-9",
+                  "id": "u-programacion-concurrente-9",
                   "num": 9,
                   "title": "Colas concurrentes y el problema ABA",
                   "hoursT": 4,
@@ -7643,7 +7673,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-10",
+                  "id": "u-programacion-concurrente-10",
                   "num": 10,
                   "title": "Pilas concurrentes y eliminación",
                   "hoursT": 4,
@@ -7652,7 +7682,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-11",
+                  "id": "u-programacion-concurrente-11",
                   "num": 11,
                   "title": "Ordenamiento concurrente y coordinación distribuida",
                   "hoursT": 4,
@@ -7661,7 +7691,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-programaci-o-n-concurrente-12",
+                  "id": "u-programacion-concurrente-12",
                   "num": 12,
                   "title": "Memoria transaccional y temas selectos",
                   "hoursT": 4,
@@ -7706,6 +7736,7 @@ window.PLAN = {
               "id": "prog-programacion-de-dispositivos-moviles-en-java",
               "slug": "programacion-de-dispositivos-moviles-en-java",
               "name": "PROGRAMACIÓN DE DISPOSITIVOS MÓVILES EN JAVA",
+              "nameRaw": "PROGRAMACIÓN DE DISPOSITIVOS MÓVILES EN JAVA",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -7927,6 +7958,7 @@ window.PLAN = {
               "id": "prog-programacion-orientada-a-objetos-y-metodos-numericos",
               "slug": "programacion-orientada-a-objetos-y-metodos-numericos",
               "name": "PROGRAMACIÓN ORIENTADA A OBJETOS Y MÉTODOS NUMÉRICOS",
+              "nameRaw": "PROGRAMACIÓN ORIENTADA A OBJETOS Y MÉTODOS NUMÉRICOS",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -8098,7 +8130,8 @@ window.PLAN = {
             {
               "id": "prog-tecnologia-orientada-a-objetos",
               "slug": "tecnologia-orientada-a-objetos",
-              "name": "TECNOLOGIA ORIENTADA A OBJETOS",
+              "name": "TECNOLOGÍA ORIENTADA A OBJETOS",
+              "nameRaw": "TECNOLOGIA ORIENTADA A OBJETOS",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -8359,7 +8392,8 @@ window.PLAN = {
             {
               "id": "prog-temas-selectos-de-ingenieria-de-software-y-bases-de-datos",
               "slug": "temas-selectos-de-ingenieria-de-software-y-bases-de-datos",
-              "name": "TEMAS SELECTOS DE INGENIERíA DE SOFTWARE Y BASES DE DATOS",
+              "name": "TEMAS SELECTOS DE INGENIERÍA DE SOFTWARE Y BASES DE DATOS",
+              "nameRaw": "TEMAS SELECTOS DE INGENIERíA DE SOFTWARE Y BASES DE DATOS",
               "sectionId": "optativas",
               "campoId": "isbd",
               "caracter": "optativa",
@@ -8422,7 +8456,8 @@ window.PLAN = {
             {
               "id": "prog-computo-paralelo-arquitecturas-y-algoritmos",
               "slug": "computo-paralelo-arquitecturas-y-algoritmos",
-              "name": "COMPUTO PARALELO - ARQUITECTURAS Y ALGORITMOS",
+              "name": "CÓMPUTO PARALELO - ARQUITECTURAS Y ALGORITMOS",
+              "nameRaw": "COMPUTO PARALELO - ARQUITECTURAS Y ALGORITMOS",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -8689,6 +8724,7 @@ window.PLAN = {
               "id": "prog-comunicaciones-digitales",
               "slug": "comunicaciones-digitales",
               "name": "COMUNICACIONES DIGITALES",
+              "nameRaw": "COMUNICACIONES DIGITALES",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -9030,6 +9066,7 @@ window.PLAN = {
               "id": "prog-control-de-acceso",
               "slug": "control-de-acceso",
               "name": "CONTROL DE ACCESO",
+              "nameRaw": "CONTROL DE ACCESO",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -9373,7 +9410,8 @@ window.PLAN = {
             {
               "id": "prog-criptografia",
               "slug": "criptografia",
-              "name": "CRIPTOGRAFIA",
+              "name": "CRIPTOGRAFÍA",
+              "nameRaw": "CRIPTOGRAFIA",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -9512,6 +9550,7 @@ window.PLAN = {
               "id": "prog-recuperacion-de-informacion",
               "slug": "recuperacion-de-informacion",
               "name": "RECUPERACIÓN DE INFORMACIÓN",
+              "nameRaw": "RECUPERACIÓN DE INFORMACIÓN",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -9889,6 +9928,7 @@ window.PLAN = {
               "id": "prog-redes-de-telefonia-celular-de-banda-ancha",
               "slug": "redes-de-telefonia-celular-de-banda-ancha",
               "name": "REDES DE TELEFONÍA CELULAR DE BANDA ANCHA",
+              "nameRaw": "REDES DE TELEFONÍA CELULAR DE BANDA ANCHA",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -10092,6 +10132,7 @@ window.PLAN = {
               "id": "prog-seguridad-informatica",
               "slug": "seguridad-informatica",
               "name": "SEGURIDAD INFORMÁTICA",
+              "nameRaw": "SEGURIDAD INFORMÁTICA",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -10352,6 +10393,7 @@ window.PLAN = {
               "id": "prog-sistemas-distribuidos-y-verificacion",
               "slug": "sistemas-distribuidos-y-verificacion",
               "name": "SISTEMAS DISTRIBUIDOS Y VERIFICACIÓN",
+              "nameRaw": "SISTEMAS DISTRIBUIDOS Y VERIFICACIÓN",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -10536,6 +10578,7 @@ window.PLAN = {
               "id": "prog-sistemas-en-tiempo-real",
               "slug": "sistemas-en-tiempo-real",
               "name": "SISTEMAS EN TIEMPO REAL",
+              "nameRaw": "SISTEMAS EN TIEMPO REAL",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -10715,6 +10758,7 @@ window.PLAN = {
               "id": "prog-temas-selectos-de-redes-y-seguridad-en-computo",
               "slug": "temas-selectos-de-redes-y-seguridad-en-computo",
               "name": "TEMAS SELECTOS DE REDES Y SEGURIDAD EN CÓMPUTO",
+              "nameRaw": "TEMAS SELECTOS DE REDES Y SEGURIDAD EN CÓMPUTO",
               "sectionId": "optativas",
               "campoId": "rsc",
               "caracter": "optativa",
@@ -10778,6 +10822,7 @@ window.PLAN = {
               "id": "prog-animacion-por-computadora",
               "slug": "animacion-por-computadora",
               "name": "ANIMACIÓN POR COMPUTADORA",
+              "nameRaw": "ANIMACIÓN POR COMPUTADORA",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -10983,6 +11028,7 @@ window.PLAN = {
               "id": "prog-graficacion-avanzada",
               "slug": "graficacion-avanzada",
               "name": "GRAFICACIÓN AVANZADA",
+              "nameRaw": "GRAFICACIÓN AVANZADA",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -11211,7 +11257,8 @@ window.PLAN = {
             {
               "id": "prog-graficacion-por-computadora",
               "slug": "graficacion-por-computadora",
-              "name": "GRAFICACION POR COMPUTADORA",
+              "name": "GRAFICACIÓN POR COMPUTADORA",
+              "nameRaw": "GRAFICACION POR COMPUTADORA",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -11514,6 +11561,7 @@ window.PLAN = {
               "id": "prog-introduccion-a-onduletas-wavelets",
               "slug": "introduccion-a-onduletas-wavelets",
               "name": "INTRODUCCIÓN A ONDULETAS (WAVELETS)",
+              "nameRaw": "INTRODUCCIÓN A ONDULETAS (WAVELETS)",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -11722,6 +11770,7 @@ window.PLAN = {
               "id": "prog-introduccion-al-analisis-de-imagenes-medicas-y-cirugia-asist",
               "slug": "introduccion-al-analisis-de-imagenes-medicas-y-cirugia-asist",
               "name": "INTRODUCCIÓN AL ANÁLISIS DE IMÁGENES MÉDICAS Y CIRUGÍA ASISTIDA POR COMPUTADORA",
+              "nameRaw": "INTRODUCCIÓN AL ANÁLISIS DE IMÁGENES MÉDICAS Y CIRUGÍA ASISTIDA POR COMPUTADORA",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -11936,6 +11985,7 @@ window.PLAN = {
               "id": "prog-introduccion-al-tratamiento-digital-de-imagenes",
               "slug": "introduccion-al-tratamiento-digital-de-imagenes",
               "name": "INTRODUCCIÓN AL TRATAMIENTO DIGITAL DE IMÁGENES",
+              "nameRaw": "INTRODUCCIÓN AL TRATAMIENTO DIGITAL DE IMÁGENES",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -12135,6 +12185,7 @@ window.PLAN = {
               "id": "prog-procesamiento-digital-de-audio",
               "slug": "procesamiento-digital-de-audio",
               "name": "PROCESAMIENTO DIGITAL DE AUDIO",
+              "nameRaw": "PROCESAMIENTO DIGITAL DE AUDIO",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -12371,9 +12422,10 @@ window.PLAN = {
               ]
             },
             {
-              "id": "prog-pro-cesamiento-digital-de-imagenes",
-              "slug": "pro-cesamiento-digital-de-imagenes",
-              "name": "PRO CESAMIENTO DIGITAL DE IMÁGENES",
+              "id": "prog-procesamiento-digital-de-imagenes",
+              "slug": "procesamiento-digital-de-imagenes",
+              "name": "PROCESAMIENTO DIGITAL DE IMÁGENES",
+              "nameRaw": "PRO CESAMIENTO DIGITAL DE IMÁGENES",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -12399,7 +12451,7 @@ window.PLAN = {
               ],
               "units": [
                 {
-                  "id": "u-pro-cesamiento-digital-de-imagenes-1",
+                  "id": "u-procesamiento-digital-de-imagenes-1",
                   "num": 1,
                   "title": "Introducción",
                   "hoursT": 2,
@@ -12433,7 +12485,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-pro-cesamiento-digital-de-imagenes-2",
+                  "id": "u-procesamiento-digital-de-imagenes-2",
                   "num": 2,
                   "title": "Fundamentos de la imagen digital",
                   "hoursT": 6,
@@ -12459,7 +12511,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-pro-cesamiento-digital-de-imagenes-3",
+                  "id": "u-procesamiento-digital-de-imagenes-3",
                   "num": 3,
                   "title": "Transformaciones de la imagen",
                   "hoursT": 6,
@@ -12477,7 +12529,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-pro-cesamiento-digital-de-imagenes-4",
+                  "id": "u-procesamiento-digital-de-imagenes-4",
                   "num": 4,
                   "title": "Realce de la imagen",
                   "hoursT": 6,
@@ -12535,7 +12587,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-pro-cesamiento-digital-de-imagenes-5",
+                  "id": "u-procesamiento-digital-de-imagenes-5",
                   "num": 5,
                   "title": "Restauración óptima",
                   "hoursT": 6,
@@ -12561,7 +12613,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-pro-cesamiento-digital-de-imagenes-6",
+                  "id": "u-procesamiento-digital-de-imagenes-6",
                   "num": 6,
                   "title": "Segmentación y clasificación",
                   "hoursT": 6,
@@ -12607,7 +12659,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-pro-cesamiento-digital-de-imagenes-7",
+                  "id": "u-procesamiento-digital-de-imagenes-7",
                   "num": 7,
                   "title": "Codificación y compresión",
                   "hoursT": 16,
@@ -12657,6 +12709,7 @@ window.PLAN = {
               "id": "prog-procesamiento-y-analisis-de-imagenes",
               "slug": "procesamiento-y-analisis-de-imagenes",
               "name": "PROCESAMIENTO Y ANÁLISIS DE IMÁGENES",
+              "nameRaw": "PROCESAMIENTO Y ANÁLISIS DE IMÁGENES",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -13143,9 +13196,10 @@ window.PLAN = {
               ]
             },
             {
-              "id": "prog-realidad-virtua-l",
-              "slug": "realidad-virtua-l",
-              "name": "REALIDAD VIRTUA L",
+              "id": "prog-realidad-virtual",
+              "slug": "realidad-virtual",
+              "name": "REALIDAD VIRTUAL",
+              "nameRaw": "REALIDAD VIRTUA L",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -13171,7 +13225,7 @@ window.PLAN = {
               ],
               "units": [
                 {
-                  "id": "u-realidad-virtua-l-1",
+                  "id": "u-realidad-virtual-1",
                   "num": 1,
                   "title": "Introducción",
                   "hoursT": 6,
@@ -13197,7 +13251,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-realidad-virtua-l-2",
+                  "id": "u-realidad-virtual-2",
                   "num": 2,
                   "title": "Creación de ambientes virtuales",
                   "hoursT": 7,
@@ -13211,7 +13265,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-realidad-virtua-l-3",
+                  "id": "u-realidad-virtual-3",
                   "num": 3,
                   "title": "Interacción Mulimodal",
                   "hoursT": 7,
@@ -13245,7 +13299,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-realidad-virtua-l-4",
+                  "id": "u-realidad-virtual-4",
                   "num": 4,
                   "title": "Ambientes Virtuales Distribuidos",
                   "hoursT": 7,
@@ -13259,7 +13313,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-realidad-virtua-l-5",
+                  "id": "u-realidad-virtual-5",
                   "num": 5,
                   "title": "Vida Artificial en Ambientes Virtuales",
                   "hoursT": 7,
@@ -13285,7 +13339,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-realidad-virtua-l-6",
+                  "id": "u-realidad-virtual-6",
                   "num": 6,
                   "title": "Realidad Aumentada",
                   "hoursT": 7,
@@ -13323,7 +13377,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-realidad-virtua-l-7",
+                  "id": "u-realidad-virtual-7",
                   "num": 7,
                   "title": "Aplicaciones",
                   "hoursT": 7,
@@ -13379,6 +13433,7 @@ window.PLAN = {
               "id": "prog-reconocimiento-de-patrones",
               "slug": "reconocimiento-de-patrones",
               "name": "RECONOCIMIENTO DE PATRONES",
+              "nameRaw": "RECONOCIMIENTO DE PATRONES",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -13532,7 +13587,8 @@ window.PLAN = {
             {
               "id": "prog-reconstruccion-tridimensional-morfo-analisis-y-visualizacion",
               "slug": "reconstruccion-tridimensional-morfo-analisis-y-visualizacion",
-              "name": "RECONSTRUCCIÓN TRIDIMENSIONAL, MORFO - ANALISIS Y VISUALIZACIÓN CIENTÍFICA",
+              "name": "RECONSTRUCCIÓN TRIDIMENSIONAL, MORFO - ANÁLISIS Y VISUALIZACIÓN CIENTÍFICA",
+              "nameRaw": "RECONSTRUCCIÓN TRIDIMENSIONAL, MORFO - ANALISIS Y VISUALIZACIÓN CIENTÍFICA",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -14155,6 +14211,7 @@ window.PLAN = {
               "id": "prog-representacion-analisis-y-reconocimiento-de-forma",
               "slug": "representacion-analisis-y-reconocimiento-de-forma",
               "name": "REPRESENTACIÓN, ANÁLISIS Y RECONOCIMIENTO DE FORMA",
+              "nameRaw": "REPRESENTACIÓN, ANÁLISIS Y RECONOCIMIENTO DE FORMA",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -14382,9 +14439,10 @@ window.PLAN = {
               ]
             },
             {
-              "id": "prog-temas-selectos-de-se-n-ales-imagenes-y-ambientes-virtuales",
-              "slug": "temas-selectos-de-se-n-ales-imagenes-y-ambientes-virtuales",
-              "name": "TEMAS SELECTOS DE SE Ñ ALES IMÁGENES Y AMBIENTES VIRTUALES",
+              "id": "prog-temas-selectos-de-senales-imagenes-y-ambientes-virtuales",
+              "slug": "temas-selectos-de-senales-imagenes-y-ambientes-virtuales",
+              "name": "TEMAS SELECTOS DE SEÑALES IMÁGENES Y AMBIENTES VIRTUALES",
+              "nameRaw": "TEMAS SELECTOS DE SE Ñ ALES IMÁGENES Y AMBIENTES VIRTUALES",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -14406,7 +14464,7 @@ window.PLAN = {
               ],
               "units": [
                 {
-                  "id": "u-temas-selectos-de-se-n-ales-imagenes-y-ambientes-virtuales-1",
+                  "id": "u-temas-selectos-de-senales-imagenes-y-ambientes-virtuales-1",
                   "num": 1,
                   "title": "Fundamentos teóricos",
                   "hoursT": 24,
@@ -14415,7 +14473,7 @@ window.PLAN = {
                   "state": "temario"
                 },
                 {
-                  "id": "u-temas-selectos-de-se-n-ales-imagenes-y-ambientes-virtuales-2",
+                  "id": "u-temas-selectos-de-senales-imagenes-y-ambientes-virtuales-2",
                   "num": 2,
                   "title": "Métodos y técnicas de 24 aplicación",
                   "hoursT": null,
@@ -14442,6 +14500,7 @@ window.PLAN = {
               "id": "prog-teoria-de-la-informacion",
               "slug": "teoria-de-la-informacion",
               "name": "TEORÍA DE LA INFORMACIÓN",
+              "nameRaw": "TEORÍA DE LA INFORMACIÓN",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -14866,7 +14925,8 @@ window.PLAN = {
             {
               "id": "prog-teoria-de-la-informacion-y-la-codificacion",
               "slug": "teoria-de-la-informacion-y-la-codificacion",
-              "name": "TEORIA DE LA INFORMACIÓN Y LA CODIFICACIÓN",
+              "name": "TEORÍA DE LA INFORMACIÓN Y LA CODIFICACIÓN",
+              "nameRaw": "TEORIA DE LA INFORMACIÓN Y LA CODIFICACIÓN",
               "sectionId": "optativas",
               "campoId": "siav",
               "caracter": "optativa",
@@ -15060,6 +15120,7 @@ window.PLAN = {
               "id": "prog-campos-finitos",
               "slug": "campos-finitos",
               "name": "CAMPOS FINITOS",
+              "nameRaw": "CAMPOS FINITOS",
               "sectionId": "optativas",
               "campoId": "tc",
               "caracter": "optativa",
@@ -15223,7 +15284,8 @@ window.PLAN = {
             {
               "id": "prog-geometria-computacional",
               "slug": "geometria-computacional",
-              "name": "GEOMETRIA COMPUTACIONAL",
+              "name": "GEOMETRÍA COMPUTACIONAL",
+              "nameRaw": "GEOMETRIA COMPUTACIONAL",
               "sectionId": "optativas",
               "campoId": "tc",
               "caracter": "optativa",
@@ -15554,6 +15616,7 @@ window.PLAN = {
               "id": "prog-logica-matematica",
               "slug": "logica-matematica",
               "name": "LÓGICA MATEMÁTICA",
+              "nameRaw": "LÓGICA MATEMÁTICA",
               "sectionId": "optativas",
               "campoId": "tc",
               "caracter": "optativa",
@@ -15749,6 +15812,7 @@ window.PLAN = {
               "id": "prog-representacion-de-conocimientos-simbolicos-y-distribuidos",
               "slug": "representacion-de-conocimientos-simbolicos-y-distribuidos",
               "name": "REPRESENTACIÓN DE CONOCIMIENTOS SIMBÓLICOS Y DISTRIBUIDOS",
+              "nameRaw": "REPRESENTACIÓN DE CONOCIMIENTOS SIMBÓLICOS Y DISTRIBUIDOS",
               "sectionId": "optativas",
               "campoId": "tc",
               "caracter": "optativa",
@@ -15961,7 +16025,8 @@ window.PLAN = {
             {
               "id": "prog-temas-selectos-de-teoria-de-la-computacion",
               "slug": "temas-selectos-de-teoria-de-la-computacion",
-              "name": "TEMAS SELECTOS DE TEORIA DE LA COMPUTACIÓN",
+              "name": "TEMAS SELECTOS DE TEORÍA DE LA COMPUTACIÓN",
+              "nameRaw": "TEMAS SELECTOS DE TEORIA DE LA COMPUTACIÓN",
               "sectionId": "optativas",
               "campoId": "tc",
               "caracter": "optativa",
@@ -16019,6 +16084,7 @@ window.PLAN = {
               "id": "prog-verificacion-de-modelos",
               "slug": "verificacion-de-modelos",
               "name": "VERIFICACIÓN DE MODELOS",
+              "nameRaw": "VERIFICACIÓN DE MODELOS",
               "sectionId": "optativas",
               "campoId": "tc",
               "caracter": "optativa",
@@ -16303,7 +16369,8 @@ window.PLAN = {
         {
           "id": "prog-seminario-de-orientacion",
           "slug": "seminario-de-orientacion",
-          "name": "SEMINARIO DE ORIENTACION",
+          "name": "SEMINARIO DE ORIENTACIÓN",
+          "nameRaw": "SEMINARIO DE ORIENTACION",
           "sectionId": "investigacion",
           "campoId": null,
           "caracter": "obligatoria",
@@ -16384,7 +16451,8 @@ window.PLAN = {
         {
           "id": "prog-seminario-de-investigacion-i",
           "slug": "seminario-de-investigacion-i",
-          "name": "SEMINARIO DE INVESTIGACION I",
+          "name": "SEMINARIO DE INVESTIGACIÓN I",
+          "nameRaw": "SEMINARIO DE INVESTIGACION I",
           "sectionId": "investigacion",
           "campoId": null,
           "caracter": "obligatoria",
@@ -16439,7 +16507,8 @@ window.PLAN = {
         {
           "id": "prog-coloquio-de-investigacion-i",
           "slug": "coloquio-de-investigacion-i",
-          "name": "COLOQUIO DE INVESTIGACION I",
+          "name": "COLOQUIO DE INVESTIGACIÓN I",
+          "nameRaw": "COLOQUIO DE INVESTIGACION I",
           "sectionId": "investigacion",
           "campoId": null,
           "caracter": "obligatoria",
@@ -16492,9 +16561,10 @@ window.PLAN = {
           ]
         },
         {
-          "id": "prog-semin-ario-de-investigacion-ii",
-          "slug": "semin-ario-de-investigacion-ii",
-          "name": "SEMIN ARIO DE INVESTIGACION II",
+          "id": "prog-seminario-de-investigacion-ii",
+          "slug": "seminario-de-investigacion-ii",
+          "name": "SEMINARIO DE INVESTIGACIÓN II",
+          "nameRaw": "SEMIN ARIO DE INVESTIGACION II",
           "sectionId": "investigacion",
           "campoId": null,
           "caracter": "optativa",
@@ -16519,7 +16589,7 @@ window.PLAN = {
           ],
           "units": [
             {
-              "id": "u-semin-ario-de-investigacion-ii-1",
+              "id": "u-seminario-de-investigacion-ii-1",
               "num": 1,
               "title": "Trabajo de investigación 96 0",
               "hoursT": null,
@@ -16549,7 +16619,8 @@ window.PLAN = {
         {
           "id": "prog-coloquio-de-investigacion-ii",
           "slug": "coloquio-de-investigacion-ii",
-          "name": "COLOQUIO DE INVESTIGACION II",
+          "name": "COLOQUIO DE INVESTIGACIÓN II",
+          "nameRaw": "COLOQUIO DE INVESTIGACION II",
           "sectionId": "investigacion",
           "campoId": null,
           "caracter": "optativa",
@@ -16602,9 +16673,10 @@ window.PLAN = {
           ]
         },
         {
-          "id": "prog-seminari-o-para-la-obtencion-del-grado",
-          "slug": "seminari-o-para-la-obtencion-del-grado",
-          "name": "SEMINARI O PARA LA OBTENCION DEL GRADO",
+          "id": "prog-seminario-para-la-obtencion-del-grado",
+          "slug": "seminario-para-la-obtencion-del-grado",
+          "name": "SEMINARIO PARA LA OBTENCIÓN DEL GRADO",
+          "nameRaw": "SEMINARI O PARA LA OBTENCION DEL GRADO",
           "sectionId": "investigacion",
           "campoId": null,
           "caracter": "obligatoria",
@@ -16631,7 +16703,7 @@ window.PLAN = {
           ],
           "units": [
             {
-              "id": "u-seminari-o-para-la-obtencion-del-grado-1",
+              "id": "u-seminario-para-la-obtencion-del-grado-1",
               "num": 1,
               "title": "Proyecto de graduación",
               "hoursT": 24,
@@ -16640,7 +16712,7 @@ window.PLAN = {
               "state": "temario"
             },
             {
-              "id": "u-seminari-o-para-la-obtencion-del-grado-2",
+              "id": "u-seminario-para-la-obtencion-del-grado-2",
               "num": 2,
               "title": "Documento de graduación",
               "hoursT": 24,

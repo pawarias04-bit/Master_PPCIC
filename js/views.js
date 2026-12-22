@@ -591,7 +591,7 @@
     "</div></div>");
 
     // Navegación
-    html.push('<div class="spread mt">');
+    html.push('<div class="spread lesson-nav mt">');
     html.push(prev ? '<button class="btn" data-action="go" data-route="estudio/' + E(prev.mod.id) + '">← ' + E(prev.mod.title) + "</button>" : "<span></span>");
     html.push(next ? '<button class="btn" data-action="go" data-route="estudio/' + E(next.mod.id) + '">' + E(next.mod.title) + " →</button>" : "<span></span>");
     html.push("</div>");
