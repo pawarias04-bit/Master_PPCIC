@@ -242,63 +242,70 @@
      EVALUACIONES
      ============================================================ */
 
+  function pctChip(p) { return p >= 70 ? "chip-ok" : (p >= 50 ? "chip-warn" : "chip-bad"); }
+
   Views.evaluaciones = function () {
     var attempts = Store.allAttempts();
+    var sims = Store.allSimulacros();
     var html = [];
 
     html.push("<h1>Evaluaciones</h1>");
-    html.push('<p class="lead">Historial completo de tus quizzes y simulacros, con evolución y puntos débiles por disciplina.</p>');
+    html.push('<p class="lead">Historial completo de tus quizzes y simulacros, con evolución y puntos débiles por bloque del plan.</p>');
 
-    if (!attempts.length) {
+    if (!attempts.length && !sims.length) {
       return html.join("") + '<div class="empty"><div class="e">◐</div>Sin evaluaciones registradas.<br>' +
         '<div class="btn-row mt-sm" style="justify-content:center">' +
         '<button class="btn btn-primary" data-action="go" data-route="quiz">Hacer el primer quiz</button>' +
         '<button class="btn" data-action="go" data-route="simulacro">Hacer un simulacro</button></div></div>';
     }
 
-    var sum = 0, best = 0, worst = 101;
-    attempts.forEach(function (a) { sum += a.pct; if (a.pct > best) best = a.pct; if (a.pct < worst) worst = a.pct; });
-    var avg = Math.round(sum / attempts.length);
+    var items = Plan.studyItems();
 
-    html.push('<div class="grid grid-4 mt">');
-    html.push('<div class="stat"><div class="k">Evaluaciones</div><div class="v">' + attempts.length + '</div><div class="s">intentos totales</div></div>');
-    html.push('<div class="stat"><div class="k">Promedio</div><div class="v">' + avg + '%</div><div class="s">' + (avg >= 70 ? "por encima del umbral" : "bajo el umbral del 70%") + "</div></div>");
-    html.push('<div class="stat"><div class="k">Mejor resultado</div><div class="v">' + best + '%</div><div class="s">tu techo actual</div></div>');
-    html.push('<div class="stat"><div class="k">Peor resultado</div><div class="v">' + worst + '%</div><div class="s">a vigilar</div></div>');
-    html.push("</div>");
+    if (attempts.length) {
+      var sum = 0, best = 0, worst = 101;
+      attempts.forEach(function (a) { sum += a.pct; if (a.pct > best) best = a.pct; if (a.pct < worst) worst = a.pct; });
+      var avg = Math.round(sum / attempts.length);
 
-    // Por disciplina
-    html.push("<h2>Desglose por disciplina</h2><div class=\"list\">");
-    UI.disciplines().forEach(function (d) {
-      var mods = d.modules || [];
+      html.push('<div class="grid grid-4 mt">');
+      html.push('<div class="stat"><div class="k">Evaluaciones</div><div class="v">' + attempts.length + '</div><div class="s">intentos de quiz</div></div>');
+      html.push('<div class="stat"><div class="k">Promedio</div><div class="v">' + avg + '%</div><div class="s">' + (avg >= 70 ? "por encima del umbral" : "bajo el umbral del 70%") + "</div></div>");
+      html.push('<div class="stat"><div class="k">Mejor resultado</div><div class="v">' + best + '%</div><div class="s">tu techo actual</div></div>');
+      html.push('<div class="stat"><div class="k">Peor resultado</div><div class="v">' + worst + '%</div><div class="s">a vigilar</div></div>');
+      html.push("</div>");
+    }
+
+    // Por bloque del plan: media del mejor quiz de cada módulo evaluado.
+    html.push("<h2>Desglose por bloque</h2><div class=\"list\">");
+    Plan.BLOCK_IDS.forEach(function (bid) {
+      var mods = items.filter(function (x) { return Plan.blockOf(x.mod.id) === bid; });
       var vals = [];
-      mods.forEach(function (m) { var b = Store.bestPct(m.id); if (b !== null) vals.push(b); });
-      var dAvg = vals.length ? Math.round(vals.reduce(function (a, b) { return a + b; }, 0) / vals.length) : null;
-      var evaluated = vals.length, pendingEval = mods.length - evaluated;
-      html.push('<div class="row">' +
-        '<span class="ico">' + d.icon + "</span>" +
-        '<div class="grow"><div class="t">' + E(d.name) + "</div>" +
-        '<div class="mt-sm">' + UI.bar(dAvg || 0, d.color) + "</div></div>" +
-        '<span class="small muted">' + evaluated + " evaluados · " + pendingEval + " pendientes</span>" +
-        '<b class="small">' + (dAvg === null ? "—" : dAvg + "%") + "</b>" +
+      mods.forEach(function (x) { var b = Store.bestPct(x.mod.id); if (b !== null) vals.push(b); });
+      var bAvg = vals.length ? Math.round(vals.reduce(function (a, b) { return a + b; }, 0) / vals.length) : null;
+      html.push('<div class="row" style="cursor:pointer" data-action="go" data-route="' + (bid === "fundamentos" ? "fundamentos" : "plan") + '">' +
+        '<div class="grow"><div class="t">' + E(Plan.blockLabel(bid)) +
+          (bid === "fundamentos" ? ' <span class="small muted">· fuera del temario oficial</span>' : "") + "</div>" +
+        '<div class="mt-sm">' + UI.bar(bAvg || 0) + "</div></div>" +
+        '<span class="small muted">' + vals.length + " evaluados · " + (mods.length - vals.length) + " pendientes</span>" +
+        '<b class="small">' + (bAvg === null ? "—" : bAvg + "%") + "</b>" +
       "</div>");
     });
     html.push("</div>");
 
-    // Módulos sin evaluar
-    var pending = [];
-    UI.allModules().forEach(function (x) { if (Store.bestPct(x.mod.id) === null) pending.push(x); });
+    // Módulos sin evaluar, en el orden de la ruta (primero lo del plan).
+    var pending = items.filter(function (x) { return Store.bestPct(x.mod.id) === null; });
     if (pending.length) {
-      html.push("<h2>Pendientes de evaluar <span class=\"chip\">" + pending.length + "</span></h2><div class=\"list\">");
+      var pendPlan = pending.filter(function (x) { return x.cat !== "fundamentos"; }).length;
+      html.push('<details class="week mt"><summary>Pendientes de evaluar <span class="chip">' + pending.length + "</span>" +
+        ' <span class="small muted">' + pendPlan + " del plan · " + (pending.length - pendPlan) + " de fundamentos</span>" +
+        '</summary><div class="week-body"><div class="list">');
       pending.forEach(function (x) {
-        html.push('<div class="row"><div class="grow"><div class="t">' + E(x.mod.title) + '</div><div class="d">' + E(x.disc.short || x.disc.name) + "</div></div>" +
+        html.push('<div class="row"><div class="grow"><div class="t">' + E(x.mod.title) + '</div><div class="d">' + E(Plan.contextLabel(x.mod.id)) + "</div></div>" +
           '<button class="btn btn-sm" data-action="go" data-route="quiz/' + E(x.mod.id) + '">Evaluar</button></div>');
       });
-      html.push("</div>");
+      html.push("</div></div></details>");
     }
 
     // Simulacros
-    var sims = Store.allSimulacros();
     html.push('<h2>Simulacros <span class="chip">' + sims.length + "</span></h2>");
     if (!sims.length) {
       html.push('<div class="card"><p style="margin:0" class="muted">Todavía no has hecho ningún simulacro. ' +
@@ -308,24 +315,17 @@
       html.push('<div class="list">');
       sims.forEach(function (s) {
         var cls = s.pct >= 85 ? "chip-ok" : (s.pct >= 70 ? "chip-warn" : "chip-bad");
-        var alcance = s.config && s.config.scope === "debil" ? "puntos débiles"
-                    : s.config && s.config.scope === "repaso" ? "repaso de falladas"
-                    : "todas las disciplinas";
         html.push('<div class="card" style="padding:14px 16px">' +
           '<div class="spread"><div class="grow">' +
-            '<div class="t" style="font-weight:600">' + s.score + "/" + s.total + " · " + E(alcance) + "</div>" +
+            '<div class="t" style="font-weight:600">' + s.score + "/" + s.total + " · " + E(Views.simulacroScopeLabel(s.config)) + "</div>" +
             '<div class="d">' + UI.fmtDate(s.at, true) +
               (s.seconds ? " · " + Math.round(s.seconds / 60) + " min" : "") + "</div>" +
           "</div>" +
           '<span class="chip ' + cls + '">' + s.pct + "%</span>" +
           '<button class="btn btn-sm btn-ghost btn-danger" data-action="simulacro-del" data-id="' + E(s.id) + '">✕</button>' +
           "</div>" +
-          '<div class="gap mt-sm">' + UI.disciplines().map(function (d) {
-            var b = s.byDiscipline ? s.byDiscipline[d.id] : null;
-            if (!b) return "";
-            var p = b.total ? Math.round(b.score / b.total * 100) : 0;
-            var c = p >= 70 ? "chip-ok" : (p >= 50 ? "chip-warn" : "chip-bad");
-            return '<span class="chip ' + c + '">' + d.icon + " " + E(d.short || d.name) + " " + b.score + "/" + b.total + "</span>";
+          '<div class="gap mt-sm">' + Plan.breakdown(s.review).map(function (b) {
+            return '<span class="chip ' + pctChip(b.pct) + '">' + E(b.label) + " " + b.score + "/" + b.total + "</span>";
           }).join("") + "</div>" +
         "</div>");
       });
@@ -333,20 +333,27 @@
     }
 
     // Historial
-    html.push("<h2>Historial de quizzes</h2><div class=\"list\">");
-    attempts.forEach(function (a) {
-      var hit = UI.findModule(a.moduleId);
-      var title = hit ? hit.mod.title : a.moduleId;
-      var cls = a.pct >= 70 ? "chip-ok" : "chip-bad";
-      html.push('<div class="row">' +
-        '<span class="chip ' + cls + '">' + a.pct + "%</span>" +
-        '<div class="grow"><div class="t">' + E(title) + "</div>" +
-        '<div class="d">' + UI.fmtDate(a.at, true) + " · " + a.score + "/" + a.total + (a.seconds ? " · " + Math.round(a.seconds / 60 * 10) / 10 + " min" : "") + "</div></div>" +
-        '<button class="btn btn-sm btn-ghost" data-action="go" data-route="estudio/' + E(a.moduleId) + '">Repasar</button>' +
-        '<button class="btn btn-sm btn-ghost btn-danger" data-action="attempt-del" data-module="' + E(a.moduleId) + '" data-at="' + E(a.at) + '">Borrar</button>' +
-      "</div>");
-    });
-    html.push("</div>");
+    html.push("<h2>Historial de quizzes</h2>");
+    if (!attempts.length) {
+      html.push('<div class="card"><p style="margin:0" class="muted">Sin quizzes todavía. ' +
+        '<button class="btn btn-sm" data-action="go" data-route="quiz">Ir a los quizzes</button></p></div>');
+    } else {
+      html.push('<div class="list">');
+      attempts.forEach(function (a) {
+        var hit = UI.findModule(a.moduleId);
+        var title = hit ? hit.mod.title : a.moduleId;
+        var cls = a.pct >= 70 ? "chip-ok" : "chip-bad";
+        html.push('<div class="row">' +
+          '<span class="chip ' + cls + '">' + a.pct + "%</span>" +
+          '<div class="grow"><div class="t">' + E(title) + "</div>" +
+          '<div class="d">' + UI.fmtDate(a.at, true) + " · " + a.score + "/" + a.total + (a.seconds ? " · " + Math.round(a.seconds / 60 * 10) / 10 + " min" : "") +
+            (hit ? " · " + E(Plan.contextLabel(a.moduleId)) : "") + "</div></div>" +
+          '<button class="btn btn-sm btn-ghost" data-action="go" data-route="estudio/' + E(a.moduleId) + '">Repasar</button>' +
+          '<button class="btn btn-sm btn-ghost btn-danger" data-action="attempt-del" data-module="' + E(a.moduleId) + '" data-at="' + E(a.at) + '">Borrar</button>' +
+        "</div>");
+      });
+      html.push("</div>");
+    }
 
     return html.join("");
   };

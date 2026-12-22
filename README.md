@@ -65,8 +65,8 @@ Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola
 - **Estudio** — la lección, con su lugar en el plan (unidad, material de apoyo o fundamentos).
   Incluye autoevaluación de confianza (1–5) y notas personales por módulo.
 - **Quiz** — evaluación por módulo, con opciones mezcladas en cada intento y revisión de errores.
-- **Simulacro** — examen que cruza las cinco disciplinas, con temporizador y sin revelar respuestas hasta entregar.
-- **Evaluaciones** — historial completo de quizzes y simulacros, promedio por disciplina, pendientes de evaluar y puntos débiles.
+- **Simulacro** — examen que cruza los bloques del plan, con temporizador y sin revelar respuestas hasta entregar.
+- **Evaluaciones** — historial completo de quizzes y simulacros, promedio por bloque del plan, pendientes de evaluar y puntos débiles.
 - **Recordatorios** — con repetición diaria o semanal y aviso del navegador.
 - **Recomendaciones** — libros y videos por disciplina, más una rutina semanal sugerida.
 - **Tutor IA** — chat para resolver dudas, con contexto del módulo que elijas.
@@ -85,12 +85,15 @@ Es la pieza pensada para el tiempo que tienes. Se configura en tres campos: núm
 (de 10 a las 220), tiempo límite (o sin límite) y alcance. El alcance por defecto es
 **"solo mis puntos débiles"**, que no elige preguntas al azar sino que **pondera a favor de los
 módulos donde vas flojo**: los nunca evaluados y los reprobados salen mucho más.
+Los otros alcances son **"solo el plan oficial"** (deja fuera los fundamentos previos, que no
+entran en la prueba), **"todo por igual"** y **"elegir bloques"** (Básicas, Especializadas,
+Optativas, Fundamentos previos).
 
 Diferencias con el quiz por módulo, que son deliberadas:
 
 | | Quiz por módulo | Simulacro |
 |---|---|---|
-| Cobertura | Un módulo | Las cinco disciplinas |
+| Cobertura | Un módulo | Todos los bloques del plan |
 | Corrección | Inmediata, tras cada pregunta | Solo al entregar |
 | Navegación | Lineal | Libre, con navegador y marcas de revisión |
 | Tiempo | Sin límite | Opcional |
@@ -101,7 +104,7 @@ pregunta suelta no es lo mismo que aprobar el quiz completo. Lo que sí hace es 
 **Prioridad de repaso** del Panel: un módulo que fallas en simulacros sube en esa lista por
 encima de los demás.
 
-Al entregar obtienes la nota, el desglose por disciplina, los módulos a repasar con enlace
+Al entregar obtienes la nota, el desglose por bloque del plan, los módulos a repasar con enlace
 directo a su lección y la revisión de cada fallo con su explicación. También puedes
 **repetir solo las preguntas falladas**.
 

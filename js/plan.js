@@ -20,6 +20,10 @@
 
   var SECTION_SHORT = { basicas: "Básicas", especializadas: "Especializadas", optativas: "Optativas", investigacion: "Investigación" };
 
+  // Bloques de estudio: las tres secciones del plan con material + fundamentos previos.
+  var BLOCK_IDS = ["basicas", "especializadas", "optativas", "fundamentos"];
+  var BLOCK_LABEL = { basicas: "Básicas", especializadas: "Especializadas", optativas: "Optativas", fundamentos: "Fundamentos previos" };
+
   // Niveles de estudio acordados en tools/mapeo-legacy.md.
   // El 3 (resto del plan, sin material) no tiene módulos estudiables todavía.
   var LEVELS = [
@@ -128,6 +132,36 @@
       return null;
     },
 
+    BLOCK_IDS: BLOCK_IDS,
+    blockLabel: function (bid) { return BLOCK_LABEL[bid] || ""; },
+
+    blockOf: function (legacyId) {
+      var cat = Plan.category(legacyId);
+      if (cat === "fundamentos") return "fundamentos";
+      var l = Plan.link(legacyId);
+      return l && l.program ? l.program.sectionId : null;
+    },
+
+    // Aciertos por bloque a partir de la revisión de un simulacro. Se calcula
+    // desde moduleId, así que sirve también para simulacros guardados antes
+    // de que existieran los bloques.
+    breakdown: function (review) {
+      var acc = {};
+      (review || []).forEach(function (r) {
+        var b = Plan.blockOf(r.moduleId);
+        if (!b) return;
+        if (!acc[b]) acc[b] = { score: 0, total: 0 };
+        acc[b].total++;
+        if (r.correct) acc[b].score++;
+      });
+      return BLOCK_IDS.filter(function (b) { return acc[b]; }).map(function (b) {
+        return {
+          id: b, label: BLOCK_LABEL[b], score: acc[b].score, total: acc[b].total,
+          pct: Math.round(acc[b].score / acc[b].total * 100)
+        };
+      });
+    },
+
     level: function (legacyId) {
       var cat = Plan.category(legacyId);
       if (cat === "fundamentos") return 4;
@@ -209,8 +243,7 @@
           (p.units || []).forEach(function (u) { if (Plan.unitContentId(p, u)) withContent++; });
         });
         Object.keys(PROMOVIDOS).concat(Object.keys(APOYO)).forEach(function (id) {
-          var l = Plan.link(id);
-          if (l && l.program && l.program.sectionId === sid) ids.push(id);
+          if (Plan.blockOf(id) === sid) ids.push(id);
         });
         var a = avg(ids);
         out.push({

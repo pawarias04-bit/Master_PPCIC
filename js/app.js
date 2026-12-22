@@ -315,22 +315,22 @@
 
       case "sm-start":
         var scope = (document.getElementById("smScope") || {}).value || "debil";
-        var discs = [];
+        var blocks = [];
         if (scope === "elegir") {
-          var boxes = document.querySelectorAll(".smDisc");
+          var boxes = document.querySelectorAll(".smBlock");
           for (var bi = 0; bi < boxes.length; bi++) {
-            if (boxes[bi].checked) discs.push(boxes[bi].value);
+            if (boxes[bi].checked) blocks.push(boxes[bi].value);
           }
-          if (!discs.length) { UI.toast("Elige al menos una disciplina.", "bad"); break; }
+          if (!blocks.length) { UI.toast("Elige al menos un bloque.", "bad"); break; }
         }
-        // Si el alcance es 'elegir' pero están todas marcadas, equivale a 'todas'.
-        if (scope === "elegir" && discs.length === UI.disciplines().length) scope = "todas";
+        // Si el alcance es 'elegir' pero están todos marcados, equivale a 'todas'.
+        if (scope === "elegir" && blocks.length === Plan.BLOCK_IDS.length) scope = "todas";
 
         Views.simulacroActions.start({
           count: Number((document.getElementById("smCount") || {}).value) || 30,
           minutes: Number((document.getElementById("smMinutes") || {}).value) || 0,
           scope: scope,
-          disciplines: discs
+          blocks: blocks
         });
         render();
         break;
@@ -586,7 +586,7 @@
       UI.toast("Nota guardada.");
     }
     if (t.id === "smScope") {
-      var wrap = document.getElementById("smDiscWrap");
+      var wrap = document.getElementById("smBlockWrap");
       if (wrap) wrap.classList.toggle("hide", t.value !== "elegir");
     }
     if (t.matches && t.matches("[data-tutor-ctx]")) {

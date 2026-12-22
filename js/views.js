@@ -112,17 +112,14 @@
     if (lastSim) {
       var scls = lastSim.pct >= 85 ? "chip-ok" : (lastSim.pct >= 70 ? "chip-warn" : "chip-bad");
       var peor = null;
-      UI.disciplines().forEach(function (d) {
-        var b = lastSim.byDiscipline ? lastSim.byDiscipline[d.id] : null;
-        if (!b || !b.total) return;
-        var q = b.score / b.total;
-        if (!peor || q < peor.p) peor = { p: q, d: d };
+      Plan.breakdown(lastSim.review).forEach(function (b) {
+        if (!peor || b.pct < peor.pct) peor = b;
       });
       html.push('<div class="row mt">' +
         '<span class="chip ' + scls + '">' + lastSim.pct + "%</span>" +
         '<div class="grow"><div class="t">Último simulacro: ' + lastSim.score + " de " + lastSim.total + "</div>" +
         '<div class="d">' + UI.fmtDate(lastSim.at, true) +
-        (peor ? " · lo más flojo: " + E(peor.d.short || peor.d.name) + " (" + Math.round(peor.p * 100) + "%)" : "") +
+        (peor ? " · lo más flojo: " + E(peor.label) + " (" + peor.pct + "%)" : "") +
         "</div></div>" +
         '<button class="btn btn-sm" data-action="go" data-route="simulacro">Otro simulacro</button>' +
         '<button class="btn btn-sm btn-ghost" data-action="go" data-route="evaluaciones">Detalle</button>' +
