@@ -591,7 +591,7 @@
     }
     if (t.matches && t.matches("[data-tutor-ctx]")) {
       Views.tutorState.ctxModule = t.value;
-      UI.toast(t.value ? "Contexto anclado al módulo." : "Contexto libre.");
+      UI.toast(!t.value ? "Contexto libre." : (t.value.indexOf("u:") === 0 ? "Contexto anclado a la unidad." : "Contexto anclado al módulo."));
     }
     if (t.id === "importFile" && t.files && t.files[0]) importData(t.files[0]);
   });

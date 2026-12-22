@@ -200,6 +200,37 @@
     eq(AI.isConfigured(), false, "Sin modelo, la IA no está configurada");
     Store.settings().ai.model = "modelo-x";
 
+    /* --- 10b. Quiz, recomendaciones y tutor sobre el plan --- */
+    var quizHtml = Views.quiz();
+    ok(quizHtml.indexOf("Fundamentos previos") !== -1 && quizHtml.indexOf("Especializadas") !== -1,
+       "La lista de quizzes se agrupa por bloques del plan");
+    ok(quizHtml.indexOf("Diseño y analisis de algoritmos · Unidad 1") !== -1,
+       "Cada quiz muestra su lugar en el plan");
+    var recHtml = Views.recomendaciones();
+    ok(recHtml.indexOf("Bibliografía oficial de las materias obligatorias") !== -1,
+       "Recomendaciones muestra la bibliografía oficial de las obligatorias");
+    ok(recHtml.indexOf('data-route="programa/ingenieria-de-software"') !== -1,
+       "Recomendaciones enlaza cada programa obligatorio");
+    ok(Views.programa("diseno-y-analisis-de-algoritmos").indexOf('data-module="u:diseno-y-analisis-de-algoritmos:2"') !== -1,
+       "Cada unidad del programa ofrece preguntar al tutor");
+
+    Views.tutorState.ctxModule = "u:diseno-y-analisis-de-algoritmos:2";
+    var sysU = Views.tutorSystemPrompt();
+    ok(sysU.indexOf("unidad 2") !== -1 && sysU.indexOf("Ordenación y Búsquedas") !== -1,
+       "El tutor anclado a una unidad recibe su título");
+    ok(sysU.indexOf("no tiene lección propia") !== -1, "El tutor sabe que la unidad no tiene lección");
+    ok(sysU.indexOf("Subtemas oficiales: 2.") !== -1, "El tutor recibe los subtemas oficiales de la unidad");
+    ok(Views.tutor().indexOf('selected>Diseño y analisis de algoritmos · Unidad 2') !== -1,
+       "El selector del tutor muestra la unidad anclada");
+    Views.tutorState.ctxModule = "u:diseno-y-analisis-de-algoritmos:1";
+    ok(Views.tutorSystemPrompt().indexOf("tiene la lección") !== -1, "Para una unidad con contenido, el tutor nombra su lección");
+    Views.tutorState.ctxModule = "cx-m1";
+    ok(Views.tutorSystemPrompt().indexOf("Cubre la unidad 1") !== -1, "El tutor sitúa un módulo promovido en su unidad");
+    Views.tutorState.ctxModule = "fd-m1";
+    ok(Views.tutorSystemPrompt().indexOf("fundamento previo") !== -1, "El tutor sabe que un fundamento está fuera del temario");
+    ok(Views.tutorSystemPrompt().indexOf("del plan oficial") !== -1, "El tutor recibe el progreso del plan oficial");
+    Views.tutorState.ctxModule = "";
+
     /* --- 11. Markdown del tutor --- */
     var md = AI.md("**negrita** y `codigo`\n- uno\n- dos\n\n```js\nvar x = 1;\n```");
     ok(md.indexOf("<strong>negrita</strong>") !== -1, "Markdown: negrita");
@@ -727,6 +758,20 @@
     return after(40);
   }).then(function () {
     ok(String(Store.topic("cx-m2").notes).indexOf("método maestro") !== -1, "Las notas se guardan al salir del campo");
+
+    // Desde un programa, preguntar al tutor sobre una unidad.
+    location.hash = "#/programa/automatas-y-lenguajes-formales";
+    return after(80);
+  }).then(function () {
+    var btn = document.querySelector('[data-action="ask-tutor"][data-module="u:automatas-y-lenguajes-formales:5"]');
+    ok(btn !== null, "El programa muestra el botón del tutor por unidad");
+    btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(120);
+  }).then(function () {
+    eq(location.hash, "#/tutor", "Preguntar al tutor lleva a la vista del tutor");
+    var sel = document.querySelector("[data-tutor-ctx]");
+    eq(sel && sel.value, "u:automatas-y-lenguajes-formales:5", "El tutor queda anclado a la unidad elegida");
+    Views.tutorState.ctxModule = "";
 
     // Simulacro por la interfaz: configurar, responder y entregar.
     Views.simulacroActions.reset();

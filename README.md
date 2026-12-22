@@ -64,12 +64,14 @@ Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola
 - **Fundamentos previos** — los módulos que no forman parte del temario oficial, con progreso aparte.
 - **Estudio** — la lección, con su lugar en el plan (unidad, material de apoyo o fundamentos).
   Incluye autoevaluación de confianza (1–5) y notas personales por módulo.
-- **Quiz** — evaluación por módulo, con opciones mezcladas en cada intento y revisión de errores.
+- **Quiz** — evaluación por módulo, agrupada por bloque del plan, con opciones mezcladas en cada intento y revisión de errores.
 - **Simulacro** — examen que cruza los bloques del plan, con temporizador y sin revelar respuestas hasta entregar.
 - **Evaluaciones** — historial completo de quizzes y simulacros, promedio por bloque del plan, pendientes de evaluar y puntos débiles.
 - **Recordatorios** — con repetición diaria o semanal y aviso del navegador.
-- **Recomendaciones** — libros y videos por disciplina, más una rutina semanal sugerida.
-- **Tutor IA** — chat para resolver dudas, con contexto del módulo que elijas.
+- **Recomendaciones** — bibliografía básica oficial de las materias obligatorias, lecturas y videos
+  que acompañan a las lecciones, y una rutina semanal sugerida.
+- **Tutor IA** — chat para resolver dudas, anclado a un módulo o a una unidad del plan (botón
+  «Preguntar al tutor» en cada unidad). Con una unidad sin lección, usa su temario oficial.
 - **Ajustes** — apariencia (claro, oscuro o automático), fecha de la prueba, horas semanales,
   configuración de la IA, exportar e importar.
 

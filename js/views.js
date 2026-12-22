@@ -406,6 +406,7 @@
         html.push('<p class="small muted">Sin lección todavía. Estúdiala con el temario y la bibliografía del programa.</p>');
       }
       html.push('<details class="week mt-sm"><summary>Temario oficial · ' + (u.subtopics || []).length + ' subtemas</summary><div class="week-body">' + subtopicList(u) + "</div></details>");
+      html.push('<div class="btn-row mt-sm"><button class="btn btn-sm btn-ghost" data-action="ask-tutor" data-module="u:' + E(p.slug) + ":" + u.num + '">Preguntar al tutor sobre esta unidad</button></div>');
       html.push("</div>");
     });
 

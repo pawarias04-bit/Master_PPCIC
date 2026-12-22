@@ -539,7 +539,7 @@
     recordatorios: { tag: "RECORDATORIOS", ic: "◔", title: "Recordatorios",
       sub: "Con repetición diaria o semanal. El navegador avisa mientras la página esté abierta." },
     recomendaciones: { tag: "RECOMENDACIONES", ic: "▣", title: "Recomendaciones",
-      sub: "Libros, cursos y una rutina semanal sugerida por disciplina." },
+      sub: "Bibliografía oficial de las obligatorias, lecturas de las lecciones y una rutina semanal." },
     tutor: { tag: "TUTOR IA", ic: "✦", title: "Tutor IA",
       sub: "Chat para resolver dudas. Trae tu propia clave: se configura en Ajustes." },
     ajustes: { tag: "AJUSTES", ic: "⚙", title: "Ajustes",
