@@ -245,6 +245,27 @@
     ok(typeof saved === "boolean", "Guardar devuelve un booleano");
     ok(Store.state.topics["cx-m1"] !== undefined, "El estado en memoria conserva los cambios");
 
+    /* --- 12a. Fecha de la prueba del plan y migración v1 → v2 --- */
+    (function () {
+      var KEY = "maestria.ciec.v1";
+      var raw = localStorage.getItem(KEY);
+      var mem = Store.state;
+      try {
+        eq(window.PLAN.meta.examDate, "2027-04-08", "El plan oficial fija la prueba el 8 de abril de 2027");
+        localStorage.removeItem(KEY);
+        eq(Store.load().settings.examDate, "2027-04-08", "Sin datos guardados, la fecha por defecto es la del plan");
+        localStorage.setItem(KEY, JSON.stringify({ version: 1, settings: { examDate: "2027-03-01" } }));
+        var mig = Store.load();
+        eq(mig.settings.examDate, "2027-04-08", "La migración cambia el antiguo valor por defecto por la fecha del plan");
+        eq(JSON.parse(localStorage.getItem(KEY)).version, 2, "La migración queda guardada como versión 2");
+        localStorage.setItem(KEY, JSON.stringify({ version: 1, settings: { examDate: "2027-05-20" } }));
+        eq(Store.load().settings.examDate, "2027-05-20", "La migración respeta una fecha elegida por el alumno");
+      } finally {
+        if (raw === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, raw);
+        Store.state = mem;
+      }
+    })();
+
     /* --- 12b. Nuevo esquema: PLAN / BIBLIOGRAFIA / LEGACY (Fase 2a) --- */
     ok(window.PLAN && Array.isArray(window.PLAN.sections), "PLAN cargado con secciones");
     var planProgs = 0;

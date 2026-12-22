@@ -8,12 +8,16 @@
 
   var KEY = "maestria.ciec.v1";
 
+  // Fecha de la prueba que figura en el plan oficial (PDF del PCIC).
+  var PLAN_EXAM_DATE = (window.PLAN && window.PLAN.meta && window.PLAN.meta.examDate) || "2027-04-08";
+  var OLD_DEFAULT_EXAM_DATE = "2027-03-01";
+
   var DEFAULTS = {
-    version: 1,
+    version: 2,
     theme: "dark",
     settings: {
-      // Marzo de 2027, a 3 h diarias (21 h/semana). Se cambia en Ajustes.
-      examDate: "2027-03-01",
+      // A 3 h diarias (21 h/semana). Se cambia en Ajustes.
+      examDate: PLAN_EXAM_DATE,
       hoursPerWeek: 21,
       studentName: "",
       ai: {
@@ -68,6 +72,13 @@
       var parsed = null;
       if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
       this.state = deepMerge(DEFAULTS, parsed);
+      if (parsed && (parsed.version || 1) < 2) {
+        // v1 → v2: la fecha por defecto pasa a la del plan oficial. Solo se
+        // cambia si seguía el valor por defecto anterior, no una fecha elegida.
+        if (this.state.settings.examDate === OLD_DEFAULT_EXAM_DATE) this.state.settings.examDate = PLAN_EXAM_DATE;
+        this.state.version = 2;
+        this.save();
+      }
       return this.state;
     },
 

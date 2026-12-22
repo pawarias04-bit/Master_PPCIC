@@ -41,11 +41,13 @@ En total: **220 preguntas** de evaluación y **210 horas** de contenido estimada
 
 ### Plan de referencia
 
-Fecha de la prueba: **1 de marzo de 2027**. Ritmo: **3 h diarias** (21 h/semana).
+Fecha de la prueba: **8 de abril de 2027**, la que figura en el plan oficial. Ritmo: **3 h diarias** (21 h/semana).
 
-- Disponible: 87 días ≈ **261 h**.
+A 21 de diciembre de 2026:
+
+- Disponible: 108 días ≈ **324 h**.
 - Contenido: **210 h**.
-- Ritmo necesario: **17,5 h/semana**.
+- Ritmo necesario: **13,6 h/semana**.
 
 Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola.
 

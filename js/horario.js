@@ -194,7 +194,7 @@
       html.push("<h1>Horario</h1>");
       html.push('<p class="lead">Para armar tu plan diario necesito saber cuándo es la prueba y cuántas horas le dedicas.</p>');
       html.push('<div class="card mt"><div class="grid grid-3">' +
-        '<div class="field"><label>Fecha de la prueba</label><input type="date" id="quickExam" value="2027-03-01"></div>' +
+        '<div class="field"><label>Fecha de la prueba</label><input type="date" id="quickExam" value="' + E(Plan.meta.examDate || "") + '"></div>' +
         '<div class="field"><label>Horas por día</label><input type="number" id="quickHours" min="1" max="16" value="3"></div>' +
         '<div class="field" style="display:flex;align-items:flex-end"><button class="btn btn-primary" data-action="quick-plan">Calcular mi horario</button></div>' +
       "</div></div>");
@@ -230,7 +230,7 @@
         p.sinAsignar.length + " módulos sin hueco</strong> (" + p.sinAsignar.reduce(function (a, s) { return a + s.hours; }, 0) + " h).</p>" +
         "<p>Tres salidas, en orden de preferencia: sube las horas diarias en Ajustes; deja los fundamentos previos para el final y recórtalos a lo esencial " +
         "(lee la lección y el quiz, deja la bibliografía); o acepta cubrir el temario completo sin profundizar. " +
-        "Lo que no funciona es ignorarlo y descubrirlo en febrero.</p>" +
+        "Lo que no funciona es ignorarlo y descubrirlo cuando ya no haya margen.</p>" +
         '<div class="btn-row"><button class="btn btn-sm" data-action="go" data-route="ajustes">Ajustar horas</button>' +
         '<button class="btn btn-sm btn-ghost" data-action="go" data-route="ruta">Ver el orden por niveles</button></div></div>');
     } else if (p.sobra > p.horasPorDia * 3) {
