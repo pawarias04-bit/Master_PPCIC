@@ -76,9 +76,12 @@ var seenModule = {};
   if (!Array.isArray(d.books) || !d.books.length) warn("Disciplina '" + d.id + "': sin libros recomendados.");
   if (!Array.isArray(d.videos) || !d.videos.length) warn("Disciplina '" + d.id + "': sin videos recomendados.");
 
-  d.modules.forEach(function (m) {
+  d.modules.forEach(function (m) { checkModule(m, "disciplina " + d.id); });
+});
+
+function checkModule(m, owner) {
     stats.modules++;
-    if (!m.id) { err("Módulo sin id en disciplina " + d.id); return; }
+    if (!m.id) { err("Módulo sin id en " + owner); return; }
     if (seenModule[m.id]) err("Id de módulo duplicado: " + m.id);
     seenModule[m.id] = true;
 
@@ -153,8 +156,7 @@ var seenModule = {};
       if (dup.length) err(ref + ": opciones duplicadas (" + dup[0] + ").");
       if (!q.explain) warn(ref + ": sin explicación.");
     });
-  });
-});
+}
 
 /* ---------- Validación del nuevo esquema (PLAN / BIBLIOGRAFIA / LEGACY) ---- */
 
@@ -269,17 +271,55 @@ if (!LEGACY) {
   });
 }
 
+/* ---------- Lecciones escritas por unidad (data/unidades/*.js) ---------- */
+
+var legacyContent = JSON.parse(JSON.stringify(stats));   // el informe legacy no incluye lo que sigue
+var unitStats = { programas: 0, lecciones: 0, preguntas: 0, palabras: 0 };
+var UNIT_DIR = path.join(__dirname, "..", "data", "unidades");
+if (fs.existsSync(UNIT_DIR)) {
+  fs.readdirSync(UNIT_DIR).filter(function (f) { return /\.js$/.test(f); }).sort().forEach(function (f) {
+    loadDataFile(path.join("unidades", f));
+  });
+}
+var takenUnits = {};
+Object.entries((LEGACY && LEGACY.mapping && LEGACY.mapping.promovidos) || {}).forEach(function (kv) {
+  takenUnits[kv[1].programSlug + "#" + kv[1].unitNum] = kv[0];
+});
+var progBySlug = {};
+if (PLAN) (PLAN.sections || []).forEach(function (sec) {
+  (sec.programs || []).forEach(function (p) { progBySlug[p.slug] = p; });
+  (sec.campos || []).forEach(function (c) { (c.programs || []).forEach(function (p) { progBySlug[p.slug] = p; }); });
+});
+(global.window.UNIT_LESSONS || []).forEach(function (g) {
+  unitStats.programas++;
+  var p = progBySlug[g.programSlug];
+  if (!p) { err("Lecciones por unidad: el programa '" + g.programSlug + "' no existe en PLAN."); return; }
+  (g.lessons || []).forEach(function (l) {
+    var q0 = stats.questions, w0 = stats.words;
+    checkModule(l, "unidades/" + g.programSlug);
+    unitStats.lecciones++;
+    unitStats.preguntas += stats.questions - q0;
+    unitStats.palabras += stats.words - w0;
+    if (!(p.units || []).some(function (u) { return u.num === l.unitNum; })) {
+      err("Lección " + l.id + ": la unidad " + l.unitNum + " no existe en " + g.programSlug + ".");
+    }
+    var key = g.programSlug + "#" + l.unitNum;
+    if (takenUnits[key]) err("Lección " + l.id + ": la unidad " + l.unitNum + " de " + g.programSlug + " ya tiene contenido (" + takenUnits[key] + ").");
+    takenUnits[key] = l.id;
+  });
+});
+
 /* ---------- Informe ---------- */
 
 console.log("");
 console.log("  Contenido legacy (CURRICULUM)");
 console.log("  -----------------------------");
-console.log("  Disciplinas .......... " + stats.disciplines);
-console.log("  Módulos .............. " + stats.modules);
-console.log("  Lecciones ............ " + stats.lessons + "  (~" + stats.words.toLocaleString("es-ES") + " palabras de teoría)");
-console.log("  Preguntas de quiz .... " + stats.questions);
-console.log("  Recursos citados ..... " + stats.resources);
-console.log("  Horas estimadas ...... " + stats.hours);
+console.log("  Disciplinas .......... " + legacyContent.disciplines);
+console.log("  Módulos .............. " + legacyContent.modules);
+console.log("  Lecciones ............ " + legacyContent.lessons + "  (~" + legacyContent.words.toLocaleString("es-ES") + " palabras de teoría)");
+console.log("  Preguntas de quiz .... " + legacyContent.questions);
+console.log("  Recursos citados ..... " + legacyContent.resources);
+console.log("  Horas estimadas ...... " + legacyContent.hours);
 console.log("");
 console.log("  Plan oficial PCIC (PLAN)");
 console.log("  ------------------------");
@@ -302,6 +342,12 @@ console.log("  Módulos indexados .... " + legacyStats.modules + " (esperado 40)
 console.log("     promovidos ........ " + legacyStats.promovidos);
 console.log("     material de apoyo . " + legacyStats.apoyo);
 console.log("     fundamentos previos " + legacyStats.fundamentos);
+console.log("");
+console.log("  Lecciones por unidad del plan (data/unidades)");
+console.log("  ---------------------------------------------");
+console.log("  Programas ............ " + unitStats.programas);
+console.log("  Lecciones ............ " + unitStats.lecciones + "  (~" + unitStats.palabras.toLocaleString("es-ES") + " palabras)");
+console.log("  Preguntas de quiz .... " + unitStats.preguntas);
 console.log("");
 
 if (warnings.length) {

@@ -316,26 +316,25 @@
 
     // Devuelve los módulos ordenados por prioridad de repaso:
     // fallados primero, luego no estudiados, luego flojos.
-    weakModules: function (cur, limit) {
+    weakModules: function (limit) {
       var self = this;
       var items = [];
       var sim = this.simulacroModuleStats();
-      (cur.disciplines || []).forEach(function (d) {
-        (d.modules || []).forEach(function (m) {
-          var r = self.moduleProgress(m);
-          var score;
-          if (r.best === null) score = r.read ? 40 : 60;          // sin evaluar
-          else if (r.best < 70) score = 100 - r.best + 30;         // reprobado: prioridad alta
-          else if (r.best < 85) score = 100 - r.best;              // aprobado flojo
-          else score = 100 - r.best - 20;                          // dominado: baja prioridad
+      UI.allModules().forEach(function (x) {
+        var m = x.mod;
+        var r = self.moduleProgress(m);
+        var score;
+        if (r.best === null) score = r.read ? 40 : 60;          // sin evaluar
+        else if (r.best < 70) score = 100 - r.best + 30;         // reprobado: prioridad alta
+        else if (r.best < 85) score = 100 - r.best;              // aprobado flojo
+        else score = 100 - r.best - 20;                          // dominado: baja prioridad
 
-          // Bajo rendimiento en simulacros: es la señal más fiable, porque
-          // son preguntas sueltas de muchos módulos y en condiciones de examen.
-          var s = sim[m.id];
-          if (s && s.asked >= 2 && s.pct < 60) score += 50;
+        // Bajo rendimiento en simulacros: es la señal más fiable, porque
+        // son preguntas sueltas de muchos módulos y en condiciones de examen.
+        var s = sim[m.id];
+        if (s && s.asked >= 2 && s.pct < 60) score += 50;
 
-          items.push({ disc: d, mod: m, prog: r, score: score, sim: s || null });
-        });
+        items.push({ disc: x.disc, mod: m, prog: r, score: score, sim: s || null });
       });
       items.sort(function (a, b) { return b.score - a.score; });
       return items.slice(0, limit || 5);

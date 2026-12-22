@@ -39,6 +39,14 @@ Cinco disciplinas, derivadas del perfil de egreso del programa:
 
 En total: **220 preguntas** de evaluación y **210 horas** de contenido estimadas.
 
+Además, el **plan oficial del PCIC** (Tomo II): 72 programas con sus unidades, temario y
+bibliografía. Las unidades del plan van recibiendo lecciones propias (Fase 3), con el mismo
+formato que los módulos y un quiz por unidad. Ya tiene lección cada unidad de:
+
+| Programa | Unidades con lección | Preguntas |
+|---|---|---|
+| Autómatas y lenguajes formales | 5 de 5 | 30 |
+
 ### Plan de referencia
 
 Fecha de la prueba: **8 de abril de 2027**, la que figura en el plan oficial. Ritmo: **3 h diarias** (21 h/semana).
@@ -177,6 +185,27 @@ en `data/disciplinas/` y añade un objeto al array `modules`:
   quiz: [{ q: "…", options: ["a","b","c","d"], answer: 0, explain: "…" }]
 }
 ```
+
+### Lección para una unidad del plan oficial
+
+Las lecciones escritas para una unidad del plan van en `data/unidades/<slug-del-programa>.js`,
+un archivo por programa, que se añade también a `index.html` y a `tools/selftest.html`.
+Cada lección lleva los mismos campos que un módulo más `unitNum`, el número de la unidad:
+
+```js
+window.UNIT_LESSONS = window.UNIT_LESSONS || [];
+window.UNIT_LESSONS.push({
+  programSlug: "automatas-y-lenguajes-formales",
+  lessons: [
+    { id: "alf-u1", unitNum: 1, title: "…", level: "base", hours: 6,
+      objectives: […], lesson: `…`, keyPoints: […], traps: […], resources: […], quiz: […] }
+  ]
+});
+```
+
+La unidad pasa sola a «con contenido» y suma al progreso del plan. La lección debe seguir los
+subtemas oficiales de la unidad (se ven en la página del programa). Una unidad no puede tener
+dos lecciones, ni una lección si ya tiene un módulo legacy promovido.
 
 Después, comprueba que no rompiste nada:
 

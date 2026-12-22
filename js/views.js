@@ -147,7 +147,7 @@
     }
 
     // Prioridad de repaso
-    var weak = Store.weakModules(UI.curriculum(), 4).filter(function (w) { return w.prog.best !== null || w.prog.read; });
+    var weak = Store.weakModules(4).filter(function (w) { return w.prog.best !== null || w.prog.read; });
     html.push('<h2>Prioridad de repaso</h2>');
     if (!weak.length) {
       html.push('<div class="card"><p style="margin:0" class="muted">Aún no hay datos suficientes. Estudia y haz quizzes para que aparezcan aquí tus puntos flojos.</p></div>');

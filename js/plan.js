@@ -3,7 +3,8 @@
    y al registro de módulos legacy (window.LEGACY).
 
    El estado "con-contenido" de una unidad no viene en PLAN: se
-   deriva aquí de LEGACY.mapping.promovidos. El progreso sigue
+   deriva aquí de LEGACY.mapping.promovidos y de las lecciones
+   escritas por unidad (window.UNIT_LESSONS). El progreso sigue
    guardado por id de módulo legacy (cx-m1, sw-m2...), así que el
    historial de localStorage no necesita migración.
    ============================================================ */
@@ -58,11 +59,21 @@
   var sectionById = {};
   sections.forEach(function (s) { sectionById[s.id] = s; });
 
-  var unitContent = {};     // "slug#num" -> legacyId promovido
-  Object.keys(PROMOVIDOS).forEach(function (id) {
-    var info = PROMOVIDOS[id];
-    unitContent[info.programSlug + "#" + info.unitNum] = id;
+  // Lecciones escritas para una unidad del plan (data/unidades/*.js).
+  var UNIT_LINK = {};       // lessonId -> { programSlug, unitNum }
+  (window.UNIT_LESSONS || []).forEach(function (g) {
+    (g.lessons || []).forEach(function (l) { UNIT_LINK[l.id] = { programSlug: g.programSlug, unitNum: l.unitNum }; });
   });
+
+  // "slug#num" -> id del módulo que da contenido a la unidad: una lección
+  // legacy promovida o una lección escrita para esa unidad.
+  var unitContent = {};
+  [PROMOVIDOS, UNIT_LINK].forEach(function (src) {
+    Object.keys(src).forEach(function (id) {
+      unitContent[src[id].programSlug + "#" + src[id].unitNum] = id;
+    });
+  });
+  var CONTENT_IDS = Object.keys(PROMOVIDOS).concat(Object.keys(UNIT_LINK));
 
   var bibById = {};
   ((window.BIBLIOGRAFIA || {}).entries || []).forEach(function (e) { bibById[e.id] = e; });
@@ -115,7 +126,7 @@
     },
 
     category: function (legacyId) {
-      if (PROMOVIDOS[legacyId]) return "contenido";
+      if (PROMOVIDOS[legacyId] || UNIT_LINK[legacyId]) return "contenido";
       if (APOYO[legacyId]) return "apoyo";
       if (FUNDAMENTOS.indexOf(legacyId) !== -1) return "fundamentos";
       return null;
@@ -125,7 +136,7 @@
 
     // Programa y unidades del plan a los que se vincula un módulo legacy.
     link: function (legacyId) {
-      var pr = PROMOVIDOS[legacyId];
+      var pr = PROMOVIDOS[legacyId] || UNIT_LINK[legacyId];
       if (pr) return { program: bySlug[pr.programSlug] || null, units: [pr.unitNum] };
       var ap = APOYO[legacyId];
       if (ap) return { program: bySlug[ap.programSlug] || null, units: (ap.units || []).slice() };
@@ -220,7 +231,7 @@
     progress: function () {
       var unitsTotal = 0;
       Plan.programs().forEach(function (p) { unitsTotal += (p.units || []).length; });
-      var content = avg(Object.keys(PROMOVIDOS));
+      var content = avg(CONTENT_IDS);
       return {
         pct: content.pct,
         done: content.done,
@@ -242,7 +253,7 @@
           units += (p.units || []).length;
           (p.units || []).forEach(function (u) { if (Plan.unitContentId(p, u)) withContent++; });
         });
-        Object.keys(PROMOVIDOS).concat(Object.keys(APOYO)).forEach(function (id) {
+        CONTENT_IDS.concat(Object.keys(APOYO)).forEach(function (id) {
           if (Plan.blockOf(id) === sid) ids.push(id);
         });
         var a = avg(ids);

@@ -650,7 +650,7 @@
     parts.push("Progreso actual del alumno: " + pr.pct + "% del plan oficial (" + pr.done + " de " + pr.withContent +
       " unidades con lección dominadas; " + pr.withContent + " de " + pr.unitsTotal + " unidades oficiales tienen lección en la aplicación), " +
       pr.fundamentos.pct + "% en fundamentos previos, promedio " + (ov.avgQuiz === null ? "sin datos" : ov.avgQuiz + "%") + " en quizzes.");
-    var weak = Store.weakModules(UI.curriculum(), 3);
+    var weak = Store.weakModules(3);
     if (weak.length) {
       parts.push("Módulos donde va más flojo: " + weak.map(function (w) { return w.mod.title + " (" + Plan.contextLabel(w.mod.id) + ")"; }).join("; ") +
         ". Tenlo en cuenta si pide recomendaciones.");

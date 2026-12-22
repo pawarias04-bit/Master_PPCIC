@@ -463,7 +463,7 @@
     '</div>');
 
     // Prioridad de repaso
-    var weak = Store.weakModules(UI.curriculum(), 4).filter(function (w) { return w.prog.best !== null || w.prog.read; });
+    var weak = Store.weakModules(4).filter(function (w) { return w.prog.best !== null || w.prog.read; });
     html.push('<div class="db-stat-card">' +
       '<h3>Prioridad de repaso</h3>');
     if (!weak.length) {
