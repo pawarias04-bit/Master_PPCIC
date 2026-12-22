@@ -6,6 +6,9 @@
 tools/node_modules/
 tools/package-lock.json
 
+# Log efímero del servidor local usado para verificar la app
+scratchpad-server.log
+
 # Artefactos temporales del extractor
 tools/_extract/
 tools/_cache/

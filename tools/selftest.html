@@ -37,6 +37,9 @@
 <div id="modalRoot"></div>
 <div class="toasts" id="toastRoot"></div>
 
+<script src="../data/plan-estudios.js"></script>
+<script src="../data/bibliografia.js"></script>
+<script src="../data/legacy-modules.js"></script>
 <script src="../data/disciplinas/arquitecturas.js"></script>
 <script src="../data/disciplinas/software.js"></script>
 <script src="../data/disciplinas/complejidad.js"></script>
@@ -205,6 +208,54 @@
     var saved = Store.save();
     ok(typeof saved === "boolean", "Guardar devuelve un booleano");
     ok(Store.state.topics["cx-m1"] !== undefined, "El estado en memoria conserva los cambios");
+
+    /* --- 12b. Nuevo esquema: PLAN / BIBLIOGRAFIA / LEGACY (Fase 2a) --- */
+    ok(window.PLAN && Array.isArray(window.PLAN.sections), "PLAN cargado con secciones");
+    var planProgs = 0;
+    (window.PLAN.sections || []).forEach(function (s) {
+      planProgs += (s.programs || []).length;
+      (s.campos || []).forEach(function (c) { planProgs += (c.programs || []).length; });
+    });
+    eq(planProgs, 72, "PLAN contiene 72 programas");
+    var basicas = (window.PLAN.sections.find(function (s) { return s.id === "basicas"; }) || {}).programs || [];
+    eq(basicas.length, 4, "Sección básicas: 4 programas");
+    var optCampos = (window.PLAN.sections.find(function (s) { return s.id === "optativas"; }) || {}).campos || [];
+    eq(optCampos.length, 6, "Optativas: 6 campos de conocimiento");
+
+    ok(window.BIBLIOGRAFIA && Array.isArray(window.BIBLIOGRAFIA.entries),
+       "BIBLIOGRAFIA cargada con entries[]");
+    ok((window.BIBLIOGRAFIA.entries || []).length > 100,
+       "BIBLIOGRAFIA: al menos 100 entradas únicas", (window.BIBLIOGRAFIA.entries || []).length);
+    var biblioSinUsedIn = (window.BIBLIOGRAFIA.entries || []).filter(function (e) {
+      return !Array.isArray(e.usedIn) || e.usedIn.length === 0;
+    });
+    eq(biblioSinUsedIn.length, 0, "BIBLIOGRAFIA: cada entrada tiene usedIn no vacío");
+
+    ok(window.LEGACY && window.LEGACY.byId, "LEGACY cargado con byId");
+    var legacyIds = Object.keys(window.LEGACY.byId || {});
+    eq(legacyIds.length, 40, "LEGACY indexa los 40 módulos legacy");
+    var prom = Object.keys((window.LEGACY.mapping || {}).promovidos || {});
+    var apoy = Object.keys((window.LEGACY.mapping || {}).apoyo || {});
+    var fund = ((window.LEGACY.mapping || {}).fundamentos || []);
+    eq(prom.length, 4, "LEGACY.mapping.promovidos: 4 ids");
+    eq(apoy.length, 17, "LEGACY.mapping.apoyo: 17 ids");
+    eq(fund.length, 19, "LEGACY.mapping.fundamentos: 19 ids");
+    eq(prom.length + apoy.length + fund.length, 40,
+       "LEGACY: suma de promovidos + apoyo + fundamentos = 40");
+    // Cada id promovido existe también en el PLAN.
+    var planProgSlugs = {};
+    (window.PLAN.sections || []).forEach(function (sec) {
+      (sec.programs || []).forEach(function (p) { planProgSlugs[p.slug] = p; });
+      (sec.campos || []).forEach(function (c) {
+        (c.programs || []).forEach(function (p) { planProgSlugs[p.slug] = p; });
+      });
+    });
+    var promSinDestino = prom.filter(function (id) {
+      var info = window.LEGACY.mapping.promovidos[id];
+      var p = planProgSlugs[info.programSlug];
+      return !p || !(p.units || []).some(function (u) { return u.num === info.unitNum; });
+    });
+    eq(promSinDestino.length, 0, "Cada promovido apunta a una unidad existente del PLAN");
 
   } catch (e) {
     fail++;

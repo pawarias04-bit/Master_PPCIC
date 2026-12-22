@@ -3,9 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "description": "Herramientas de mantenimiento. NO forman parte de la app. Las dependencias viven aquí, nunca en la raíz.",
-  "type": "module",
   "scripts": {
-    "extract": "node extract-plan.js",
+    "extract": "node extract-plan.mjs",
+    "build-legacy": "node build-legacy-registry.mjs",
     "validate": "node validate.js"
   },
   "dependencies": {
