@@ -39,13 +39,29 @@ Cinco disciplinas, derivadas del perfil de egreso del programa:
 
 En total: **220 preguntas** de evaluación y **210 horas** de contenido estimadas.
 
+Además, el **plan oficial del PCIC** (Tomo II): 72 programas con sus unidades, temario y
+bibliografía. Las unidades del plan van recibiendo lecciones propias (Fase 3), con el mismo
+formato que los módulos y un quiz por unidad. Ya tiene lección cada unidad de:
+
+| Programa | Unidades con lección | Preguntas |
+|---|---|---|
+| Autómatas y lenguajes formales | 5 de 5 | 30 |
+| Programación avanzada | 4 de 4 | 24 |
+| Diseño y análisis de algoritmos | 6 de 6 (u2–u5 escritas; u1 y u6, módulos legacy promovidos) | 24 (+10 de u1 y u6) |
+| Arquitectura de computadoras | 7 de 7 | 42 |
+
+Con esto, las cuatro materias básicas tienen lección en todas sus unidades.
+
 ### Plan de referencia
 
-Fecha de la prueba: **1 de marzo de 2027**. Ritmo: **3 h diarias** (21 h/semana).
+Fecha de la prueba: **8 de abril de 2027**, la que figura en el plan oficial. Ritmo: **3 h diarias** (21 h/semana).
 
-- Disponible: 87 días ≈ **261 h**.
-- Contenido: **210 h**.
-- Ritmo necesario: **17,5 h/semana**.
+A 21 de diciembre de 2026:
+
+- Disponible: 108 días, de los que 94 llevan contenido (los domingos son de repaso) ≈ **282 h**.
+- Contenido: **311 h** (210 de los 40 módulos + 101 de las lecciones por unidad).
+- Con 3 h diarias, el Horario deja sin hueco unas 29 h, todas de fundamentos previos (van al final).
+  Para cubrirlo todo hacen falta **24 h/semana**.
 
 Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola.
 
@@ -55,18 +71,23 @@ Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola
 
 - **Panel** — progreso global, promedio en quizzes, horas pendientes, cuenta atrás hasta la prueba,
   cuál es tu siguiente paso y qué módulos son tu prioridad de repaso.
-- **Ruta de estudio** — los 40 módulos ordenados de fundamentos a especialización, con un plan
-  estimado (¿te alcanzan las horas que tienes?) y aviso si el ritmo no da.
+- **Ruta de estudio** — los 40 módulos en el orden del plan oficial: básicas, luego especializadas
+  y optativas, y al final los fundamentos previos. Con plan estimado y aviso si el ritmo no da.
 - **Horario diario** — qué estudiar cada día, repartiendo lo pendiente por los días que quedan.
   Los domingos son de repaso y simulacro; si te atrasas, el plan se reajusta solo.
-- **Disciplinas** — cada área con su ruta interna, sus módulos, su avance y su biblioteca.
-- **Estudio** — la lección. Incluye autoevaluación de confianza (1–5) y notas personales por módulo.
-- **Quiz** — evaluación por módulo, con opciones mezcladas en cada intento y revisión de errores.
-- **Simulacro** — examen que cruza las cinco disciplinas, con temporizador y sin revelar respuestas hasta entregar.
-- **Evaluaciones** — historial completo de quizzes y simulacros, promedio por disciplina, pendientes de evaluar y puntos débiles.
+- **Plan de estudios** — el plan oficial del PCIC (Tomo II): secciones, programas, unidades con su
+  temario oficial, lecciones vinculadas y bibliografía. Las optativas se agrupan por campo.
+- **Fundamentos previos** — los módulos que no forman parte del temario oficial, con progreso aparte.
+- **Estudio** — la lección, con su lugar en el plan (unidad, material de apoyo o fundamentos).
+  Incluye autoevaluación de confianza (1–5) y notas personales por módulo.
+- **Quiz** — evaluación por módulo, agrupada por bloque del plan, con opciones mezcladas en cada intento y revisión de errores.
+- **Simulacro** — examen que cruza los bloques del plan, con temporizador y sin revelar respuestas hasta entregar.
+- **Evaluaciones** — historial completo de quizzes y simulacros, promedio por bloque del plan, pendientes de evaluar y puntos débiles.
 - **Recordatorios** — con repetición diaria o semanal y aviso del navegador.
-- **Recomendaciones** — libros y videos por disciplina, más una rutina semanal sugerida.
-- **Tutor IA** — chat para resolver dudas, con contexto del módulo que elijas.
+- **Recomendaciones** — bibliografía básica oficial de las materias obligatorias, lecturas y videos
+  que acompañan a las lecciones, y una rutina semanal sugerida.
+- **Tutor IA** — chat para resolver dudas, anclado a un módulo o a una unidad del plan (botón
+  «Preguntar al tutor» en cada unidad). Con una unidad sin lección, usa su temario oficial.
 - **Ajustes** — apariencia (claro, oscuro o automático), fecha de la prueba, horas semanales,
   configuración de la IA, exportar e importar.
 
@@ -82,12 +103,15 @@ Es la pieza pensada para el tiempo que tienes. Se configura en tres campos: núm
 (de 10 a las 220), tiempo límite (o sin límite) y alcance. El alcance por defecto es
 **"solo mis puntos débiles"**, que no elige preguntas al azar sino que **pondera a favor de los
 módulos donde vas flojo**: los nunca evaluados y los reprobados salen mucho más.
+Los otros alcances son **"solo el plan oficial"** (deja fuera los fundamentos previos, que no
+entran en la prueba), **"todo por igual"** y **"elegir bloques"** (Básicas, Especializadas,
+Optativas, Fundamentos previos).
 
 Diferencias con el quiz por módulo, que son deliberadas:
 
 | | Quiz por módulo | Simulacro |
 |---|---|---|
-| Cobertura | Un módulo | Las cinco disciplinas |
+| Cobertura | Un módulo | Todos los bloques del plan |
 | Corrección | Inmediata, tras cada pregunta | Solo al entregar |
 | Navegación | Lineal | Libre, con navegador y marcas de revisión |
 | Tiempo | Sin límite | Opcional |
@@ -98,14 +122,19 @@ pregunta suelta no es lo mismo que aprobar el quiz completo. Lo que sí hace es 
 **Prioridad de repaso** del Panel: un módulo que fallas en simulacros sube en esa lista por
 encima de los demás.
 
-Al entregar obtienes la nota, el desglose por disciplina, los módulos a repasar con enlace
+Al entregar obtienes la nota, el desglose por bloque del plan, los módulos a repasar con enlace
 directo a su lección y la revisión de cada fallo con su explicación. También puedes
 **repetir solo las preguntas falladas**.
 
 ### Cómo se calcula el progreso
 
 Cada módulo vale 100%: **50% por la lección** (marcada como *estudiando* o *dominado*) y
-**50% por aprobar su quiz** con 70% o más. El progreso global es la media de los 40 módulos.
+**50% por aprobar su quiz** con 70% o más.
+
+El **progreso del plan** es la media de las unidades oficiales que ya tienen lección propia
+(«con contenido»). Junto a él se muestra la cobertura: cuántas de las unidades oficiales tienen
+lección. El material de apoyo se estudia igual, pero no suma al plan, y los fundamentos previos
+llevan su propia barra. La clasificación de cada módulo está en `tools/mapeo-legacy.md`.
 
 ---
 
@@ -163,6 +192,27 @@ en `data/disciplinas/` y añade un objeto al array `modules`:
 }
 ```
 
+### Lección para una unidad del plan oficial
+
+Las lecciones escritas para una unidad del plan van en `data/unidades/<slug-del-programa>.js`,
+un archivo por programa, que se añade también a `index.html` y a `tools/selftest.html`.
+Cada lección lleva los mismos campos que un módulo más `unitNum`, el número de la unidad:
+
+```js
+window.UNIT_LESSONS = window.UNIT_LESSONS || [];
+window.UNIT_LESSONS.push({
+  programSlug: "automatas-y-lenguajes-formales",
+  lessons: [
+    { id: "alf-u1", unitNum: 1, title: "…", level: "base", hours: 6,
+      objectives: […], lesson: `…`, keyPoints: […], traps: […], resources: […], quiz: […] }
+  ]
+});
+```
+
+La unidad pasa sola a «con contenido» y suma al progreso del plan. La lección debe seguir los
+subtemas oficiales de la unidad (se ven en la página del programa). Una unidad no puede tener
+dos lecciones, ni una lección si ya tiene un módulo legacy promovido.
+
 Después, comprueba que no rompiste nada:
 
 ```
@@ -192,7 +242,8 @@ styles.css          Sistema de diseño (tema claro y oscuro, responsive)
 js/store.js         Estado, progreso, quizzes, recordatorios (localStorage)
 js/ai.js            Cliente del Tutor IA y renderizado de Markdown
 js/ui.js            Utilidades de interfaz y búsqueda en el currículo
-js/views.js         Panel, ruta, disciplinas, lección
+js/plan.js          Acceso al plan oficial: estados de unidad, niveles, orden y progreso
+js/views.js         Panel, ruta, plan de estudios, programa, fundamentos, lección
 js/views2.js        Quiz, evaluaciones, recordatorios, recomendaciones, tutor, ajustes
 js/simulacro.js     Examen cruzado: selección ponderada, temporizador y corrección
 js/horario.js       Planificador diario y reparto del temario

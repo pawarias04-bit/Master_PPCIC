@@ -7,20 +7,38 @@
 
 global.window = {};
 
+var fs = require("fs");
 var path = require("path");
-var FILES = [
+
+// --- Carga de las fuentes antiguas (CURRICULUM) -----------------------------
+var DISC_FILES = [
   "arquitecturas.js",
   "software.js",
   "complejidad.js",
   "proyectos.js",
   "fundamentos.js"
 ];
-
-FILES.forEach(function (f) {
+DISC_FILES.forEach(function (f) {
   require(path.join(__dirname, "..", "data", "disciplinas", f));
 });
 
+// --- Carga de las fuentes nuevas (PLAN / BIBLIOGRAFIA / LEGACY) -------------
+// Son archivos planos "window.X = {...};". Los evaluamos sobre el mismo shim.
+function loadDataFile(rel) {
+  var full = path.join(__dirname, "..", "data", rel);
+  if (!fs.existsSync(full)) return false;
+  var code = fs.readFileSync(full, "utf8");
+  new Function("window", code)(global.window);
+  return true;
+}
+var planLoaded = loadDataFile("plan-estudios.js");
+var biblioLoaded = loadDataFile("bibliografia.js");
+var legacyLoaded = loadDataFile("legacy-modules.js");
+
 var C = global.window.CURRICULUM;
+var PLAN = global.window.PLAN;
+var BIBLIOGRAFIA = global.window.BIBLIOGRAFIA;
+var LEGACY = global.window.LEGACY;
 var errors = [];
 var warnings = [];
 var stats = { disciplines: 0, modules: 0, questions: 0, lessons: 0, words: 0, resources: 0, hours: 0 };
@@ -58,9 +76,12 @@ var seenModule = {};
   if (!Array.isArray(d.books) || !d.books.length) warn("Disciplina '" + d.id + "': sin libros recomendados.");
   if (!Array.isArray(d.videos) || !d.videos.length) warn("Disciplina '" + d.id + "': sin videos recomendados.");
 
-  d.modules.forEach(function (m) {
+  d.modules.forEach(function (m) { checkModule(m, "disciplina " + d.id); });
+});
+
+function checkModule(m, owner) {
     stats.modules++;
-    if (!m.id) { err("Módulo sin id en disciplina " + d.id); return; }
+    if (!m.id) { err("Módulo sin id en " + owner); return; }
     if (seenModule[m.id]) err("Id de módulo duplicado: " + m.id);
     seenModule[m.id] = true;
 
@@ -135,20 +156,198 @@ var seenModule = {};
       if (dup.length) err(ref + ": opciones duplicadas (" + dup[0] + ").");
       if (!q.explain) warn(ref + ": sin explicación.");
     });
+}
+
+/* ---------- Validación del nuevo esquema (PLAN / BIBLIOGRAFIA / LEGACY) ---- */
+
+var planStats = { programas: 0, unidades: 0, subtemas: 0, basicas: 0, especializadas: 0, optativas: 0, investigacion: 0, campos: {} };
+if (!PLAN) {
+  err("No se cargó data/plan-estudios.js (PLAN).");
+} else {
+  if (!Array.isArray(PLAN.sections) || PLAN.sections.length < 4) {
+    err("PLAN.sections debe tener al menos 4 secciones (basicas, especializadas, optativas, investigacion).");
+  }
+  var seenProgIds = {};
+  (PLAN.sections || []).forEach(function (sec) {
+    function countProgs(list, which) {
+      (list || []).forEach(function (p) {
+        planStats.programas++;
+        planStats[which] = (planStats[which] || 0) + 1;
+        if (!p.id || !p.name) err("Programa sin id o nombre en sección " + sec.id);
+        if (seenProgIds[p.id]) err("Id de programa duplicado: " + p.id);
+        seenProgIds[p.id] = true;
+        if (!p.informativo && (!p.caracter || !p.caracter.length)) warn("Programa " + p.id + " sin 'caracter'.");
+        if (!Array.isArray(p.units)) err("Programa " + p.id + " sin units[].");
+        else {
+          p.units.forEach(function (u) {
+            planStats.unidades++;
+            if (!u.id) err("Unidad sin id en " + p.id);
+            if (!Array.isArray(u.subtopics)) warn("Unidad " + u.id + " sin subtopics[].");
+            else planStats.subtemas += u.subtopics.length;
+            if (["temario", "con-contenido"].indexOf(u.state) === -1) {
+              err("Unidad " + u.id + " con state inválido: " + u.state);
+            }
+          });
+        }
+        if (!p.informativo && (!p.bibliografiaBasicaRefs || !p.bibliografiaBasicaRefs.length)) {
+          // no es error: lo marca 'anomalies' en el propio programa
+          if (!p.anomalies || p.anomalies.indexOf("bibliografia-basica-vacia") === -1) {
+            warn("Programa " + p.id + ": bibliografía básica vacía y sin anomalía registrada.");
+          }
+        }
+      });
+    }
+    if (sec.id === "basicas") countProgs(sec.programs, "basicas");
+    else if (sec.id === "especializadas") countProgs(sec.programs, "especializadas");
+    else if (sec.id === "optativas") {
+      (sec.campos || []).forEach(function (c) {
+        planStats.campos[c.id] = (c.programs || []).length;
+        countProgs(c.programs, "optativas");
+      });
+    } else if (sec.id === "investigacion") countProgs(sec.programs, "investigacion");
+  });
+  if (planStats.programas !== 72) err("Se esperaban 72 programas en PLAN; hay " + planStats.programas);
+  if (planStats.basicas !== 4) err("Se esperaban 4 básicas; hay " + planStats.basicas);
+}
+
+var biblioStats = { entries: 0, huerfanas: 0 };
+if (!BIBLIOGRAFIA) {
+  err("No se cargó data/bibliografia.js (BIBLIOGRAFIA).");
+} else {
+  var entries = BIBLIOGRAFIA.entries || [];
+  biblioStats.entries = entries.length;
+  var biblioIds = {};
+  entries.forEach(function (e) {
+    if (!e.id || !e.raw) err("Entrada de bibliografía incompleta: " + JSON.stringify(e).slice(0, 80));
+    if (biblioIds[e.id]) err("Id de bibliografía duplicado: " + e.id);
+    biblioIds[e.id] = true;
+    if (!Array.isArray(e.usedIn) || e.usedIn.length === 0) biblioStats.huerfanas++;
+    if (typeof e.usedCount !== "number" || e.usedCount !== (e.usedIn || []).length) {
+      err("Entrada " + e.id + ": usedCount no cuadra con usedIn.");
+    }
+  });
+}
+
+var legacyStats = { modules: 0, promovidos: 0, apoyo: 0, fundamentos: 0 };
+if (!LEGACY) {
+  err("No se cargó data/legacy-modules.js (LEGACY).");
+} else {
+  var ids = Object.keys(LEGACY.byId || {});
+  legacyStats.modules = ids.length;
+  if (ids.length !== 40) err("Se esperaban 40 módulos legacy; hay " + ids.length);
+  legacyStats.promovidos = Object.keys((LEGACY.mapping || {}).promovidos || {}).length;
+  legacyStats.apoyo = Object.keys((LEGACY.mapping || {}).apoyo || {}).length;
+  legacyStats.fundamentos = ((LEGACY.mapping || {}).fundamentos || []).length;
+  if (legacyStats.promovidos + legacyStats.apoyo + legacyStats.fundamentos !== 40) {
+    err("Mapeo legacy incompleto: " + legacyStats.promovidos + " + " + legacyStats.apoyo + " + " + legacyStats.fundamentos + " ≠ 40");
+  }
+  // Cada id del mapeo existe en byId.
+  var mapIds = {};
+  Object.keys((LEGACY.mapping || {}).promovidos || {}).forEach(function (id) { mapIds[id] = true; });
+  Object.keys((LEGACY.mapping || {}).apoyo || {}).forEach(function (id) { mapIds[id] = true; });
+  ((LEGACY.mapping || {}).fundamentos || []).forEach(function (id) { mapIds[id] = true; });
+  Object.keys(mapIds).forEach(function (id) {
+    if (!LEGACY.byId[id]) err("Mapeo referencia id inexistente en LEGACY.byId: " + id);
+  });
+  ids.forEach(function (id) {
+    if (!mapIds[id]) err("Módulo legacy " + id + " sin destino en el mapeo.");
+  });
+  // Cada promovido apunta a un programa y unidad válidos.
+  var planProgSlugs = {};
+  if (PLAN) (PLAN.sections || []).forEach(function (sec) {
+    (sec.programs || []).forEach(function (p) { planProgSlugs[p.slug] = p; });
+    (sec.campos || []).forEach(function (c) {
+      (c.programs || []).forEach(function (p) { planProgSlugs[p.slug] = p; });
+    });
+  });
+  Object.entries((LEGACY.mapping || {}).promovidos || {}).forEach(function (kv) {
+    var id = kv[0], info = kv[1];
+    var p = planProgSlugs[info.programSlug];
+    if (!p) err("Promovido " + id + ": programa '" + info.programSlug + "' no existe en PLAN.");
+    else {
+      var u = (p.units || []).find(function (u) { return u.num === info.unitNum; });
+      if (!u) err("Promovido " + id + ": unidad " + info.unitNum + " no existe en " + info.programSlug);
+    }
+  });
+}
+
+/* ---------- Lecciones escritas por unidad (data/unidades/*.js) ---------- */
+
+var legacyContent = JSON.parse(JSON.stringify(stats));   // el informe legacy no incluye lo que sigue
+var unitStats = { programas: 0, lecciones: 0, preguntas: 0, palabras: 0 };
+var UNIT_DIR = path.join(__dirname, "..", "data", "unidades");
+if (fs.existsSync(UNIT_DIR)) {
+  fs.readdirSync(UNIT_DIR).filter(function (f) { return /\.js$/.test(f); }).sort().forEach(function (f) {
+    loadDataFile(path.join("unidades", f));
+  });
+}
+var takenUnits = {};
+Object.entries((LEGACY && LEGACY.mapping && LEGACY.mapping.promovidos) || {}).forEach(function (kv) {
+  takenUnits[kv[1].programSlug + "#" + kv[1].unitNum] = kv[0];
+});
+var progBySlug = {};
+if (PLAN) (PLAN.sections || []).forEach(function (sec) {
+  (sec.programs || []).forEach(function (p) { progBySlug[p.slug] = p; });
+  (sec.campos || []).forEach(function (c) { (c.programs || []).forEach(function (p) { progBySlug[p.slug] = p; }); });
+});
+(global.window.UNIT_LESSONS || []).forEach(function (g) {
+  unitStats.programas++;
+  var p = progBySlug[g.programSlug];
+  if (!p) { err("Lecciones por unidad: el programa '" + g.programSlug + "' no existe en PLAN."); return; }
+  (g.lessons || []).forEach(function (l) {
+    var q0 = stats.questions, w0 = stats.words;
+    checkModule(l, "unidades/" + g.programSlug);
+    unitStats.lecciones++;
+    unitStats.preguntas += stats.questions - q0;
+    unitStats.palabras += stats.words - w0;
+    if (!(p.units || []).some(function (u) { return u.num === l.unitNum; })) {
+      err("Lección " + l.id + ": la unidad " + l.unitNum + " no existe en " + g.programSlug + ".");
+    }
+    var key = g.programSlug + "#" + l.unitNum;
+    if (takenUnits[key]) err("Lección " + l.id + ": la unidad " + l.unitNum + " de " + g.programSlug + " ya tiene contenido (" + takenUnits[key] + ").");
+    takenUnits[key] = l.id;
   });
 });
 
 /* ---------- Informe ---------- */
 
 console.log("");
-console.log("  Contenido del programa");
-console.log("  ----------------------");
-console.log("  Disciplinas .......... " + stats.disciplines);
-console.log("  Módulos .............. " + stats.modules);
-console.log("  Lecciones ............ " + stats.lessons + "  (~" + stats.words.toLocaleString("es-ES") + " palabras de teoría)");
-console.log("  Preguntas de quiz .... " + stats.questions);
-console.log("  Recursos citados ..... " + stats.resources);
-console.log("  Horas estimadas ...... " + stats.hours);
+console.log("  Contenido legacy (CURRICULUM)");
+console.log("  -----------------------------");
+console.log("  Disciplinas .......... " + legacyContent.disciplines);
+console.log("  Módulos .............. " + legacyContent.modules);
+console.log("  Lecciones ............ " + legacyContent.lessons + "  (~" + legacyContent.words.toLocaleString("es-ES") + " palabras de teoría)");
+console.log("  Preguntas de quiz .... " + legacyContent.questions);
+console.log("  Recursos citados ..... " + legacyContent.resources);
+console.log("  Horas estimadas ...... " + legacyContent.hours);
+console.log("");
+console.log("  Plan oficial PCIC (PLAN)");
+console.log("  ------------------------");
+console.log("  Programas ............ " + planStats.programas + " (esperado 72)");
+console.log("     básicas ........... " + (planStats.basicas || 0));
+console.log("     especializadas .... " + (planStats.especializadas || 0));
+console.log("     optativas ......... " + (planStats.optativas || 0));
+console.log("     investigación ..... " + (planStats.investigacion || 0));
+console.log("  Unidades totales ..... " + planStats.unidades);
+console.log("  Subtemas totales ..... " + planStats.subtemas);
+console.log("");
+console.log("  Bibliografía consolidada");
+console.log("  ------------------------");
+console.log("  Entradas únicas ...... " + biblioStats.entries);
+console.log("  Sin usedIn ........... " + biblioStats.huerfanas);
+console.log("");
+console.log("  Registro legacy (LEGACY)");
+console.log("  ------------------------");
+console.log("  Módulos indexados .... " + legacyStats.modules + " (esperado 40)");
+console.log("     promovidos ........ " + legacyStats.promovidos);
+console.log("     material de apoyo . " + legacyStats.apoyo);
+console.log("     fundamentos previos " + legacyStats.fundamentos);
+console.log("");
+console.log("  Lecciones por unidad del plan (data/unidades)");
+console.log("  ---------------------------------------------");
+console.log("  Programas ............ " + unitStats.programas);
+console.log("  Lecciones ............ " + unitStats.lecciones + "  (~" + unitStats.palabras.toLocaleString("es-ES") + " palabras)");
+console.log("  Preguntas de quiz .... " + unitStats.preguntas);
 console.log("");
 
 if (warnings.length) {

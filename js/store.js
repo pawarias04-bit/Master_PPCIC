@@ -8,12 +8,16 @@
 
   var KEY = "maestria.ciec.v1";
 
+  // Fecha de la prueba que figura en el plan oficial (PDF del PCIC).
+  var PLAN_EXAM_DATE = (window.PLAN && window.PLAN.meta && window.PLAN.meta.examDate) || "2027-04-08";
+  var OLD_DEFAULT_EXAM_DATE = "2027-03-01";
+
   var DEFAULTS = {
-    version: 1,
+    version: 2,
     theme: "dark",
     settings: {
-      // Marzo de 2027, a 3 h diarias (21 h/semana). Se cambia en Ajustes.
-      examDate: "2027-03-01",
+      // A 3 h diarias (21 h/semana). Se cambia en Ajustes.
+      examDate: PLAN_EXAM_DATE,
       hoursPerWeek: 21,
       studentName: "",
       ai: {
@@ -68,6 +72,13 @@
       var parsed = null;
       if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
       this.state = deepMerge(DEFAULTS, parsed);
+      if (parsed && (parsed.version || 1) < 2) {
+        // v1 → v2: la fecha por defecto pasa a la del plan oficial. Solo se
+        // cambia si seguía el valor por defecto anterior, no una fecha elegida.
+        if (this.state.settings.examDate === OLD_DEFAULT_EXAM_DATE) this.state.settings.examDate = PLAN_EXAM_DATE;
+        this.state.version = 2;
+        this.save();
+      }
       return this.state;
     },
 
@@ -305,26 +316,25 @@
 
     // Devuelve los módulos ordenados por prioridad de repaso:
     // fallados primero, luego no estudiados, luego flojos.
-    weakModules: function (cur, limit) {
+    weakModules: function (limit) {
       var self = this;
       var items = [];
       var sim = this.simulacroModuleStats();
-      (cur.disciplines || []).forEach(function (d) {
-        (d.modules || []).forEach(function (m) {
-          var r = self.moduleProgress(m);
-          var score;
-          if (r.best === null) score = r.read ? 40 : 60;          // sin evaluar
-          else if (r.best < 70) score = 100 - r.best + 30;         // reprobado: prioridad alta
-          else if (r.best < 85) score = 100 - r.best;              // aprobado flojo
-          else score = 100 - r.best - 20;                          // dominado: baja prioridad
+      UI.allModules().forEach(function (x) {
+        var m = x.mod;
+        var r = self.moduleProgress(m);
+        var score;
+        if (r.best === null) score = r.read ? 40 : 60;          // sin evaluar
+        else if (r.best < 70) score = 100 - r.best + 30;         // reprobado: prioridad alta
+        else if (r.best < 85) score = 100 - r.best;              // aprobado flojo
+        else score = 100 - r.best - 20;                          // dominado: baja prioridad
 
-          // Bajo rendimiento en simulacros: es la señal más fiable, porque
-          // son preguntas sueltas de muchos módulos y en condiciones de examen.
-          var s = sim[m.id];
-          if (s && s.asked >= 2 && s.pct < 60) score += 50;
+        // Bajo rendimiento en simulacros: es la señal más fiable, porque
+        // son preguntas sueltas de muchos módulos y en condiciones de examen.
+        var s = sim[m.id];
+        if (s && s.asked >= 2 && s.pct < 60) score += 50;
 
-          items.push({ disc: d, mod: m, prog: r, score: score, sim: s || null });
-        });
+        items.push({ disc: x.disc, mod: m, prog: r, score: score, sim: s || null });
       });
       items.sort(function (a, b) { return b.score - a.score; });
       return items.slice(0, limit || 5);

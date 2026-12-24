@@ -13,7 +13,7 @@
       <a class="nav-item" data-route="panel">Panel</a>
       <a class="nav-item" data-route="ruta">Ruta</a>
       <a class="nav-item" data-route="horario">Horario</a>
-      <a class="nav-item" data-route="disciplinas">Disciplinas</a>
+      <a class="nav-item" data-route="plan">Plan de estudios</a>
       <a class="nav-item" data-route="quiz">Quiz</a>
       <a class="nav-item" data-route="simulacro">Simulacro</a>
       <a class="nav-item" data-route="evaluaciones">Evaluaciones</a>
@@ -37,6 +37,13 @@
 <div id="modalRoot"></div>
 <div class="toasts" id="toastRoot"></div>
 
+<script src="../data/plan-estudios.js"></script>
+<script src="../data/bibliografia.js"></script>
+<script src="../data/legacy-modules.js"></script>
+<script src="../data/unidades/automatas-y-lenguajes-formales.js"></script>
+<script src="../data/unidades/programacion-avanzada.js"></script>
+<script src="../data/unidades/diseno-y-analisis-de-algoritmos.js"></script>
+<script src="../data/unidades/arquitectura-de-computadoras.js"></script>
 <script src="../data/disciplinas/arquitecturas.js"></script>
 <script src="../data/disciplinas/software.js"></script>
 <script src="../data/disciplinas/complejidad.js"></script>
@@ -45,6 +52,7 @@
 <script src="../js/store.js"></script>
 <script src="../js/ai.js"></script>
 <script src="../js/ui.js"></script>
+<script src="../js/plan.js"></script>
 <script src="../js/views.js"></script>
 <script src="../js/views2.js"></script>
 <script src="../js/simulacro.js"></script>
@@ -72,7 +80,11 @@
   try {
     /* --- 1. Carga del contenido --- */
     eq(UI.disciplines().length, 5, "Se cargan 5 disciplinas");
-    eq(UI.allModules().length, 40, "Se cargan 40 módulos (8 por disciplina)");
+    var nLegacy = UI.disciplines().reduce(function (a, d) { return a + (d.modules || []).length; }, 0);
+    var nUnidad = UI.unitLessons().length;
+    eq(nLegacy, 40, "Se cargan los 40 módulos legacy (8 por disciplina)");
+    ok(nUnidad >= 5, "Se cargan las lecciones escritas por unidad", nUnidad);
+    eq(UI.allModules().length, nLegacy + nUnidad, "Los módulos estudiables son los legacy más las lecciones por unidad");
     ok(UI.totalHours() >= 200, "Las horas totales superan las 200", UI.totalHours());
     var modsPorDisc = UI.disciplines().map(function (d) { return (d.modules || []).length; });
     ok(modsPorDisc.every(function (n) { return n >= 8; }),
@@ -134,7 +146,7 @@
     var ov = Store.overall(UI.curriculum());
     ok(ov.pct > 0 && ov.pct <= 100, "El progreso global está en rango", ov.pct);
     ok(ov.avgQuiz !== null, "El promedio de quizzes se calcula");
-    var weak = Store.weakModules(UI.curriculum(), 3);
+    var weak = Store.weakModules(3);
     eq(weak.length, 3, "Devuelve los 3 módulos prioritarios solicitados");
     ok(weak[0].prog.best === null, "La prioridad es un módulo sin evaluar, no uno ya dominado", weak[0].mod.id);
     ok(weak.every(function (w) { return w.mod.id !== "cx-m1"; }),
@@ -168,9 +180,13 @@
       ["ruta", function () { return Views.ruta(); }],
       ["horario", function () { return Views.horario(); }],
       ["simulacro", function () { return Views.simulacro(); }],
-      ["disciplinas", function () { return Views.disciplinas(); }],
-      ["disciplina", function () { return Views.disciplina("arquitecturas"); }],
-      ["estudio", function () { return Views.estudio("arq-m1"); }],
+      ["plan", function () { return Views.plan(); }],
+      ["programa", function () { return Views.programa("diseno-y-analisis-de-algoritmos"); }],
+      ["programa optativa", function () { return Views.programa("verificacion-de-modelos"); }],
+      ["fundamentos", function () { return Views.fundamentos(); }],
+      ["estudio (contenido)", function () { return Views.estudio("cx-m1"); }],
+      ["estudio (apoyo)", function () { return Views.estudio("arq-m1"); }],
+      ["estudio (fundamentos)", function () { return Views.estudio("fd-m1"); }],
       ["quiz lista", function () { return Views.quiz(); }],
       ["evaluaciones", function () { return Views.evaluaciones(); }],
       ["recordatorios", function () { return Views.recordatorios(); }],
@@ -192,6 +208,38 @@
     eq(AI.isConfigured(), false, "Sin modelo, la IA no está configurada");
     Store.settings().ai.model = "modelo-x";
 
+    /* --- 10b. Quiz, recomendaciones y tutor sobre el plan --- */
+    var quizHtml = Views.quiz();
+    ok(quizHtml.indexOf("Fundamentos previos") !== -1 && quizHtml.indexOf("Especializadas") !== -1,
+       "La lista de quizzes se agrupa por bloques del plan");
+    ok(quizHtml.indexOf("Diseño y análisis de algoritmos · Unidad 1") !== -1,
+       "Cada quiz muestra su lugar en el plan");
+    var recHtml = Views.recomendaciones();
+    ok(recHtml.indexOf("Bibliografía oficial de las materias obligatorias") !== -1,
+       "Recomendaciones muestra la bibliografía oficial de las obligatorias");
+    ok(recHtml.indexOf('data-route="programa/ingenieria-de-software"') !== -1,
+       "Recomendaciones enlaza cada programa obligatorio");
+    ok(Views.programa("diseno-y-analisis-de-algoritmos").indexOf('data-module="u:diseno-y-analisis-de-algoritmos:2"') !== -1,
+       "Cada unidad del programa ofrece preguntar al tutor");
+
+    // Inteligencia artificial u2 no tiene lección propia (ni promovida ni escrita).
+    Views.tutorState.ctxModule = "u:inteligencia-artificial:2";
+    var sysU = Views.tutorSystemPrompt();
+    ok(sysU.indexOf("unidad 2") !== -1 && sysU.indexOf("Agentes inteligentes") !== -1,
+       "El tutor anclado a una unidad recibe su título");
+    ok(sysU.indexOf("no tiene lección propia") !== -1, "El tutor sabe que la unidad no tiene lección");
+    ok(sysU.indexOf("Subtemas oficiales: 2.1 El concepto de racionalidad") !== -1, "El tutor recibe los subtemas oficiales de la unidad");
+    ok(Views.tutor().indexOf('selected>Inteligencia artificial · Unidad 2') !== -1,
+       "El selector del tutor muestra la unidad anclada");
+    Views.tutorState.ctxModule = "u:diseno-y-analisis-de-algoritmos:1";
+    ok(Views.tutorSystemPrompt().indexOf("tiene la lección") !== -1, "Para una unidad con contenido, el tutor nombra su lección");
+    Views.tutorState.ctxModule = "cx-m1";
+    ok(Views.tutorSystemPrompt().indexOf("Cubre la unidad 1") !== -1, "El tutor sitúa un módulo promovido en su unidad");
+    Views.tutorState.ctxModule = "fd-m1";
+    ok(Views.tutorSystemPrompt().indexOf("fundamento previo") !== -1, "El tutor sabe que un fundamento está fuera del temario");
+    ok(Views.tutorSystemPrompt().indexOf("del plan oficial") !== -1, "El tutor recibe el progreso del plan oficial");
+    Views.tutorState.ctxModule = "";
+
     /* --- 11. Markdown del tutor --- */
     var md = AI.md("**negrita** y `codigo`\n- uno\n- dos\n\n```js\nvar x = 1;\n```");
     ok(md.indexOf("<strong>negrita</strong>") !== -1, "Markdown: negrita");
@@ -206,6 +254,169 @@
     ok(typeof saved === "boolean", "Guardar devuelve un booleano");
     ok(Store.state.topics["cx-m1"] !== undefined, "El estado en memoria conserva los cambios");
 
+    /* --- 12a. Fecha de la prueba del plan y migración v1 → v2 --- */
+    (function () {
+      var KEY = "maestria.ciec.v1";
+      var raw = localStorage.getItem(KEY);
+      var mem = Store.state;
+      try {
+        eq(window.PLAN.meta.examDate, "2027-04-08", "El plan oficial fija la prueba el 8 de abril de 2027");
+        localStorage.removeItem(KEY);
+        eq(Store.load().settings.examDate, "2027-04-08", "Sin datos guardados, la fecha por defecto es la del plan");
+        localStorage.setItem(KEY, JSON.stringify({ version: 1, settings: { examDate: "2027-03-01" } }));
+        var mig = Store.load();
+        eq(mig.settings.examDate, "2027-04-08", "La migración cambia el antiguo valor por defecto por la fecha del plan");
+        eq(JSON.parse(localStorage.getItem(KEY)).version, 2, "La migración queda guardada como versión 2");
+        localStorage.setItem(KEY, JSON.stringify({ version: 1, settings: { examDate: "2027-05-20" } }));
+        eq(Store.load().settings.examDate, "2027-05-20", "La migración respeta una fecha elegida por el alumno");
+      } finally {
+        if (raw === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, raw);
+        Store.state = mem;
+      }
+    })();
+
+    /* --- 12b. Nuevo esquema: PLAN / BIBLIOGRAFIA / LEGACY (Fase 2a) --- */
+    ok(window.PLAN && Array.isArray(window.PLAN.sections), "PLAN cargado con secciones");
+    var planProgs = 0;
+    (window.PLAN.sections || []).forEach(function (s) {
+      planProgs += (s.programs || []).length;
+      (s.campos || []).forEach(function (c) { planProgs += (c.programs || []).length; });
+    });
+    eq(planProgs, 72, "PLAN contiene 72 programas");
+    var basicas = (window.PLAN.sections.find(function (s) { return s.id === "basicas"; }) || {}).programs || [];
+    eq(basicas.length, 4, "Sección básicas: 4 programas");
+    var optCampos = (window.PLAN.sections.find(function (s) { return s.id === "optativas"; }) || {}).campos || [];
+    eq(optCampos.length, 6, "Optativas: 6 campos de conocimiento");
+
+    ok(window.BIBLIOGRAFIA && Array.isArray(window.BIBLIOGRAFIA.entries),
+       "BIBLIOGRAFIA cargada con entries[]");
+    ok((window.BIBLIOGRAFIA.entries || []).length > 100,
+       "BIBLIOGRAFIA: al menos 100 entradas únicas", (window.BIBLIOGRAFIA.entries || []).length);
+    var biblioSinUsedIn = (window.BIBLIOGRAFIA.entries || []).filter(function (e) {
+      return !Array.isArray(e.usedIn) || e.usedIn.length === 0;
+    });
+    eq(biblioSinUsedIn.length, 0, "BIBLIOGRAFIA: cada entrada tiene usedIn no vacío");
+
+    ok(window.LEGACY && window.LEGACY.byId, "LEGACY cargado con byId");
+    var legacyIds = Object.keys(window.LEGACY.byId || {});
+    eq(legacyIds.length, 40, "LEGACY indexa los 40 módulos legacy");
+    var prom = Object.keys((window.LEGACY.mapping || {}).promovidos || {});
+    var apoy = Object.keys((window.LEGACY.mapping || {}).apoyo || {});
+    var fund = ((window.LEGACY.mapping || {}).fundamentos || []);
+    eq(prom.length, 4, "LEGACY.mapping.promovidos: 4 ids");
+    eq(apoy.length, 17, "LEGACY.mapping.apoyo: 17 ids");
+    eq(fund.length, 19, "LEGACY.mapping.fundamentos: 19 ids");
+    eq(prom.length + apoy.length + fund.length, 40,
+       "LEGACY: suma de promovidos + apoyo + fundamentos = 40");
+    // Cada id promovido existe también en el PLAN.
+    var planProgSlugs = {};
+    (window.PLAN.sections || []).forEach(function (sec) {
+      (sec.programs || []).forEach(function (p) { planProgSlugs[p.slug] = p; });
+      (sec.campos || []).forEach(function (c) {
+        (c.programs || []).forEach(function (p) { planProgSlugs[p.slug] = p; });
+      });
+    });
+    var promSinDestino = prom.filter(function (id) {
+      var info = window.LEGACY.mapping.promovidos[id];
+      var p = planProgSlugs[info.programSlug];
+      return !p || !(p.units || []).some(function (u) { return u.num === info.unitNum; });
+    });
+    eq(promSinDestino.length, 0, "Cada promovido apunta a una unidad existente del PLAN");
+
+    /* --- 12c. Capa Plan: estados, niveles, orden y progreso --- */
+    var daa = Plan.findProgram("diseno-y-analisis-de-algoritmos");
+    ok(daa !== null, "Plan localiza un programa por slug");
+    eq(Plan.unitState(daa, daa.units[0]), "con-contenido", "DAA u1 queda con contenido (cx-m1 promovido)");
+    var ia = Plan.findProgram("inteligencia-artificial");
+    eq(Plan.unitState(ia, ia.units[1]), "temario", "Una unidad sin lección queda como temario (Inteligencia artificial u2)");
+    eq(Plan.unitContentId(daa, daa.units[1]), "daa-u2", "DAA u2 usa la lección escrita daa-u2");
+    eq(Plan.unitContentId(daa, daa.units[5]), "cx-m4", "DAA u6 usa la lección cx-m4");
+    ok(Plan.unitApoyo(daa, daa.units[1]).indexOf("cx-m2") !== -1, "DAA u2 enlaza cx-m2 como apoyo");
+    eq(Plan.programApoyo(Plan.findProgram("verificacion-de-modelos")).join(), "sw-m7",
+       "El apoyo sin unidad concreta se vincula al programa");
+    eq(Plan.programs().filter(function (p) { return p.informativo; }).length, 0,
+       "Las actividades informativas no cuentan como programas del plan");
+    eq(Plan.category("cx-m1"), "contenido", "Categoría de un promovido");
+    eq(Plan.category("arq-m1"), "apoyo", "Categoría de un apoyo");
+    eq(Plan.category("fd-m1"), "fundamentos", "Categoría de un fundamento");
+    eq(Plan.level("cx-m1"), 1, "Un promovido de una básica es nivel 1");
+    eq(Plan.level("sw-m2"), 2, "Un promovido de una especializada es nivel 2");
+    eq(Plan.level("sw-m7"), 2, "Un apoyo de una optativa es nivel 2");
+    eq(Plan.level("fd-m1"), 4, "Un fundamento es nivel 4");
+    eq(Plan.displayName(Plan.findProgram("modelacion-matematica-y-computacional-i")),
+       "Modelación matemática y computacional I", "El nombre oficial conserva los números romanos");
+    eq(Plan.findProgram("automatas-y-lenguajes-formales").name, "AUTÓMATAS Y LENGUAJES FORMALES",
+       "Los nombres del plan llevan tilde aunque el PDF no la traiga");
+    eq(Plan.findProgram("automatas-y-lenguajes-formales").nameRaw, "AUTOMATAS Y LENGUAJES FORMALES",
+       "El nombre literal del PDF se conserva en nameRaw");
+    ok(Plan.findProgram("programacion-concurrente") !== null && Plan.findProgram("programaci-o-n-concurrente") === null,
+       "Las palabras partidas por la extracción se unen y el slug queda limpio");
+    // Tokens de una letra válidos: conjunciones, preposición y el romano I.
+    var conEspacioRaro = Plan.programs({ all: true }).filter(function (p) {
+      return p.name.split(" ").some(function (t) { return t.length === 1 && ["Y", "O", "E", "A", "I", "-"].indexOf(t) === -1; });
+    });
+    eq(conEspacioRaro.map(function (p) { return p.name; }).join(" | "), "", "Ningún nombre del plan conserva letras sueltas");
+
+    var items = Plan.studyItems();
+    eq(items.length, UI.allModules().length, "La ruta incluye todos los módulos estudiables");
+    var nivelesOrdenados = items.every(function (x, i) { return i === 0 || items[i - 1].level <= x.level; });
+    ok(nivelesOrdenados, "La ruta respeta el orden de niveles 1 → 2 → 4");
+    eq(items.filter(function (x) { return x.level === 4; }).length, 19, "Los 19 fundamentos van al final");
+
+    Store.state.topics = {}; Store.state.attempts = {};
+    var pr0 = Plan.progress();
+    eq(pr0.withContent, 4 + UI.unitLessons().length, "Unidades con contenido: 4 promovidas + las lecciones por unidad");
+    ok(pr0.unitsTotal > 400, "El plan cuenta más de 400 unidades oficiales", pr0.unitsTotal);
+    eq(pr0.pct, 0, "Sin estudiar, el plan está al 0%");
+    Store.setTopic("fd-m1", { status: "dominado" });
+    Store.recordAttempt("fd-m1", { at: new Date().toISOString(), score: 5, total: 5, pct: 100, seconds: 10, answers: [] });
+    Store.setTopic("arq-m1", { status: "dominado" });
+    Store.recordAttempt("arq-m1", { at: new Date().toISOString(), score: 5, total: 5, pct: 100, seconds: 10, answers: [] });
+    eq(Plan.progress().pct, 0, "Fundamentos y apoyo no suman al % del plan");
+    eq(Plan.progress().fundamentos.done, 1, "El fundamento dominado cuenta en su propia barra");
+    Store.setTopic("cx-m1", { status: "dominado" });
+    Store.recordAttempt("cx-m1", { at: new Date().toISOString(), score: 5, total: 5, pct: 100, seconds: 10, answers: [] });
+    eq(Plan.progress().pct, Math.round(100 / pr0.withContent), "Dominar 1 unidad con contenido da 1/N del plan");
+    var bloques = Plan.blocks();
+    eq(bloques.map(function (b) { return b.id; }).join(), "basicas,especializadas,optativas,fundamentos",
+       "El panel agrupa por secciones del plan más fundamentos");
+    var leccionesBasicas = UI.unitLessons().filter(function (x) { return Plan.findProgram(x.programSlug).sectionId === "basicas"; }).length;
+    eq(bloques[0].withContent, 2 + leccionesBasicas, "Básicas: DAA u1 y u6 más las lecciones por unidad de básicas");
+    var basicasCompletas = Plan.programs().filter(function (p) { return p.sectionId === "basicas"; }).every(function (p) {
+      return p.units.every(function (u) { return Plan.unitState(p, u) === "con-contenido"; });
+    });
+    ok(basicasCompletas, "Las cuatro materias básicas tienen lección en todas sus unidades");
+    ok(Plan.unitApoyo(Plan.findProgram("arquitectura-de-computadoras"), Plan.findProgram("arquitectura-de-computadoras").units[5]).indexOf("arq-m3") !== -1,
+       "Arquitectura u6 conserva el módulo legacy arq-m3 como apoyo junto a su lección");
+    var pa = Plan.findProgram("programacion-avanzada");
+    ok(pa.units.every(function (u) { return Plan.unitState(pa, u) === "con-contenido"; }),
+       "Las 4 unidades de Programación avanzada quedan con contenido");
+    ok(Views.estudio("pa-u4").indexOf("&#36;{alumno.nombre}") !== -1 || Views.estudio("pa-u4").indexOf("${alumno.nombre}") !== -1,
+       "La lección de aplicaciones web muestra el lenguaje de expresiones de JSP sin interpolarlo");
+
+    /* --- 12d. Lecciones escritas por unidad (Fase 3) --- */
+    var alf = Plan.findProgram("automatas-y-lenguajes-formales");
+    ok(alf.units.every(function (u) { return Plan.unitState(alf, u) === "con-contenido"; }),
+       "Las 5 unidades de Autómatas quedan con contenido");
+    eq(Plan.unitContentId(alf, alf.units[2]), "alf-u3", "La unidad 3 de Autómatas usa la lección alf-u3");
+    eq(Plan.category("alf-u1"), "contenido", "Una lección por unidad cuenta como unidad del plan");
+    eq(Plan.level("alf-u1"), 1, "Una lección de una básica es nivel 1");
+    eq(Plan.contextLabel("alf-u4"), "Autómatas y lenguajes formales · Unidad 4", "La lección muestra su programa y su unidad");
+    ok(Plan.unitApoyo(alf, alf.units[0]).indexOf("fd-m4") !== -1, "El material de apoyo legacy se conserva junto a la lección nueva");
+    eq(UI.findModule("alf-u2").disc.id, "plan", "Las lecciones por unidad no pertenecen a una disciplina antigua");
+    var htmlAlf = Views.programa("automatas-y-lenguajes-formales");
+    ok(htmlAlf.indexOf('data-route="estudio/alf-u5"') !== -1, "El programa enlaza la lección de cada unidad");
+    var htmlEst = Views.estudio("alf-u1");
+    ok(htmlEst.indexOf("Temario oficial") !== -1 && htmlEst.indexOf("construcción de subconjuntos") !== -1,
+       "La lección por unidad se renderiza con su temario oficial");
+    Views.quiz("alf-u2");
+    eq(Views.quizActions.session().questions.length, UI.findModule("alf-u2").mod.quiz.length, "El quiz de una lección por unidad funciona");
+    ok(Store.weakModules(100).some(function (w) { return w.mod.id === "alf-u3"; }), "Las lecciones por unidad entran en la prioridad de repaso");
+    var htmlProg = Views.programa("diseno-y-analisis-de-algoritmos");
+    ok(htmlProg.indexOf("Bibliografía oficial") !== -1, "El programa muestra su bibliografía oficial");
+    ok(htmlProg.indexOf('data-route="estudio/cx-m1"') !== -1, "El programa enlaza la lección de su unidad con contenido");
+    Store.state.topics = {}; Store.state.attempts = {};
+
   } catch (e) {
     fail++;
     out.push("EXCEPCIÓN NO CONTROLADA: " + (e && e.stack ? e.stack : e));
@@ -217,8 +428,10 @@
   Store.state.attempts = {};
   Store.state.topics = {};
 
-  eq(Views.simulacroActions.poolSize("todas", []), 220,
-     "El simulacro usa las 220 preguntas del temario");
+  var nPreguntasTotal = UI.allModules().reduce(function (a, x) { return a + (x.mod.quiz || []).length; }, 0);
+  eq(Views.simulacroActions.poolSize("todas", []), nPreguntasTotal,
+     "El simulacro usa todas las preguntas del temario");
+  ok(Views.simulacroActions.poolSize("elegir", ["basicas"]) >= 30 + 50, "El bloque de básicas incluye las preguntas de las lecciones por unidad");
 
   // Se deja un módulo claramente reprobado para comprobar la priorización.
   Store.setTopic("cx-m1", { status: "estudiando" });
@@ -235,14 +448,14 @@
   })();
   eq(Store.bestPct("cx-m1"), 0, "El módulo queda reprobado para la prueba");
 
-  var sm = Views.simulacroActions.start({ count: 12, minutes: 0, scope: "todas", disciplines: [] });
+  var sm = Views.simulacroActions.start({ count: 12, minutes: 0, scope: "todas", blocks: [] });
   ok(sm !== null, "El simulacro arranca");
   eq(Views.simulacroActions.total(), 12, "Contiene exactamente 12 preguntas");
   ok(Views.simulacroActions.session().answers.every(function (a) { return a === null; }),
      "Ninguna respuesta viene marcada: no hay pistas antes de entregar");
   var smQuestions = Views.simulacroActions.session().questions;
-  ok(smQuestions.every(function (q) { return q.moduleId && q.discId && q.options.length >= 3; }),
-     "Cada pregunta lleva su módulo, su disciplina y sus opciones");
+  ok(smQuestions.every(function (q) { return q.moduleId && Plan.BLOCK_IDS.indexOf(q.blockId) !== -1 && q.options.length >= 3; }),
+     "Cada pregunta lleva su módulo, su bloque del plan y sus opciones");
   ok(smQuestions.every(function (q) {
     return Views.buildQuestions(UI.findModule(q.moduleId).mod).some(function (b) { return b.q === q.q; });
   }), "Las preguntas provienen de los bancos reales de los módulos");
@@ -269,9 +482,9 @@
   eq(res.total, 12, "El resultado cubre las 12 preguntas");
   eq(res.review.filter(function (x) { return x.yourAnswer === null; }).length, 3,
      "Las no respondidas se registran como sin respuesta y cuentan como falladas");
-  var sumDisc = 0;
-  Object.keys(res.byDiscipline).forEach(function (k) { sumDisc += res.byDiscipline[k].total; });
-  eq(sumDisc, 12, "El desglose por disciplina suma el total de preguntas");
+  var sumBlock = 0;
+  Object.keys(res.byBlock).forEach(function (k) { sumBlock += res.byBlock[k].total; });
+  eq(sumBlock, 12, "El desglose por bloque suma el total de preguntas");
   eq(Store.allSimulacros().length, 1, "El simulacro se guarda en su propio historial");
   eq(Store.attempts("cx-m1").length, 1,
      "El simulacro NO contamina los intentos por módulo (otra granularidad)");
@@ -282,9 +495,15 @@
     var pool = [];
     for (var i = 0; i < 5; i++) pool.push({ id: "alto" + i, weight: 8 });
     for (var j = 0; j < 5; j++) pool.push({ id: "bajo" + j, weight: 1 });
-    var sel = Views.simulacroWeightedSample(pool, 5);
-    var altos = sel.filter(function (x) { return x.id.indexOf("alto") === 0; }).length;
-    ok(altos >= 4, "El muestreo ponderado elige casi siempre los pesos altos", altos + " de 5");
+    // Un solo sorteo puede salir mal por azar: se promedia sobre 200.
+    // La media teórica es ≈4,1 de 5; sin ponderar sería 2,5.
+    var altosTotal = 0, sel = null;
+    for (var k = 0; k < 200; k++) {
+      sel = Views.simulacroWeightedSample(pool, 5);
+      altosTotal += sel.filter(function (x) { return x.id.indexOf("alto") === 0; }).length;
+    }
+    var mediaAltos = altosTotal / 200;
+    ok(mediaAltos >= 3.5, "El muestreo ponderado elige casi siempre los pesos altos", "media " + mediaAltos + " de 5");
     eq(sel.length, 5, "Devuelve exactamente el número pedido");
 
     // Y no debe repetir elementos.
@@ -296,13 +515,30 @@
     eq(sel2.length, 10, "Si se piden todos, devuelve todos");
   })();
 
-  var smD = Views.simulacroActions.start({ count: 60, minutes: 0, scope: "debil", disciplines: [] });
-  ok(Views.simulacroActions.session().questions.some(function (q) { return q.moduleId === "cx-m1"; }),
-     "El módulo reprobado entra en el simulacro de puntos débiles");
+  // El muestreo es aleatorio: con un solo intento, el módulo reprobado (peso 4
+  // frente a 3 de los no evaluados) queda fuera ~15% de las veces. Con cinco
+  // intentos, que falle por azar es del orden de 1 entre 10 000.
+  var entraReprobado = false;
+  for (var ti = 0; ti < 5 && !entraReprobado; ti++) {
+    Views.simulacroActions.start({ count: 60, minutes: 0, scope: "debil", blocks: [] });
+    entraReprobado = Views.simulacroActions.session().questions.some(function (q) { return q.moduleId === "cx-m1"; });
+  }
+  ok(entraReprobado, "El módulo reprobado entra en el simulacro de puntos débiles");
+
+  // Alcance "solo el plan oficial": sin fundamentos previos.
+  var nPlan = Views.simulacroActions.poolSize("plan", []);
+  var nFund = Views.simulacroActions.poolSize("elegir", ["fundamentos"]);
+  eq(nPlan + nFund, nPreguntasTotal, "Plan oficial + fundamentos cubren todas las preguntas");
+  ok(nPlan > 0 && nFund > 0, "Ambos alcances tienen preguntas", nPlan + " / " + nFund);
+  Views.simulacroActions.start({ count: nPlan, minutes: 0, scope: "plan", blocks: [] });
+  ok(Views.simulacroActions.session().questions.every(function (q) { return q.blockId !== "fundamentos"; }),
+     "El alcance del plan oficial no incluye fundamentos previos");
+  eq(Views.simulacroScopeLabel({ scope: "elegir", blocks: ["basicas", "optativas"] }), "Básicas, Optativas",
+     "La etiqueta del alcance nombra los bloques elegidos");
 
   // Repetir solo las falladas
   Views.simulacroActions.reset();
-  var sm3 = Views.simulacroActions.start({ count: 8, minutes: 0, scope: "todas", disciplines: [] });
+  var sm3 = Views.simulacroActions.start({ count: 8, minutes: 0, scope: "todas", blocks: [] });
   Views.simulacroActions.submit();
   var r3 = Views.simulacroActions.session().result;
   var nFalladas = r3.review.filter(function (x) { return !x.correct; }).length;
@@ -318,12 +554,32 @@
   Views.simulacroActions.reset();
   eq(Views.simulacroActions.session(), null, "Reiniciar deja el simulacro en blanco");
 
-  // Alcance por disciplinas concretas
-  var smE = Views.simulacroActions.start({ count: 10, minutes: 0, scope: "elegir", disciplines: ["complejidad"] });
-  ok(Views.simulacroActions.session().questions.every(function (q) { return q.discId === "complejidad"; }),
-     "El alcance por disciplina solo trae preguntas de esa disciplina");
+  // Alcance por bloques concretos
+  var smE = Views.simulacroActions.start({ count: 10, minutes: 0, scope: "elegir", blocks: ["basicas"] });
+  ok(Views.simulacroActions.session().questions.every(function (q) { return q.blockId === "basicas"; }),
+     "El alcance por bloque solo trae preguntas de ese bloque");
   eq(Views.simulacroActions.total(), 10, "Respeta el número pedido");
   Views.simulacroActions.reset();
+
+  // Un simulacro guardado antes de los bloques (solo byDiscipline) se desglosa igual.
+  var viejo = Plan.breakdown([
+    { moduleId: "cx-m1", correct: true }, { moduleId: "cx-m2", correct: false },
+    { moduleId: "sw-m2", correct: true }, { moduleId: "fd-m1", correct: false }
+  ]);
+  eq(viejo.map(function (b) { return b.id + ":" + b.score + "/" + b.total; }).join(),
+     "basicas:1/2,especializadas:1/1,fundamentos:0/1",
+     "El desglose por bloque se calcula desde la revisión, también en simulacros antiguos");
+
+  // Evaluaciones con simulacros pero sin quizzes: no debe decir "sin evaluaciones".
+  Store.state.attempts = {};
+  Store.recordSimulacro({ config: { scope: "todas", disciplines: [] }, score: 1, total: 2, pct: 50, seconds: 30,
+    byDiscipline: { complejidad: { score: 1, total: 2 } },
+    review: [{ moduleId: "cx-m1", correct: true }, { moduleId: "cx-m2", correct: false }] });
+  var evHtml = Views.evaluaciones();
+  ok(evHtml.indexOf("Sin evaluaciones registradas") === -1, "Con solo simulacros, Evaluaciones no se muestra vacía");
+  ok(evHtml.indexOf("Básicas 1/2") !== -1, "Evaluaciones desglosa por bloque un simulacro antiguo");
+  ok(evHtml.indexOf("Desglose por bloque") !== -1, "Evaluaciones agrupa por bloque del plan");
+  Store.state.simulacros = [];
 
   // La señal del simulacro debe entrar en la prioridad de repaso
   Store.state.simulacros = [];
@@ -339,7 +595,7 @@
   var stats = Store.simulacroModuleStats();
   eq(stats["sw-m1"].asked, 2, "Las estadísticas de simulacro cuentan las preguntas por módulo");
   eq(stats["sw-m1"].pct, 0, "El porcentaje por módulo se calcula");
-  var weak2 = Store.weakModules(UI.curriculum(), 5);
+  var weak2 = Store.weakModules(5);
   ok(weak2.some(function (w) { return w.mod.id === "sw-m1"; }),
      "Un módulo fallado en simulacros entra en la prioridad de repaso");
   Store.removeSimulacro(Store.allSimulacros()[0].id);
@@ -362,17 +618,17 @@
     Store.state.attempts = {};
     Store.state.topics = {};
     Store.settings().hoursPerWeek = 21;          // 3 h al día
-    // 101 días ≈ 86 laborables × 3 h = 258 h, suficiente para las 210 h del temario.
-    Store.settings().examDate = fechaLocal(100);
+    // 151 días ≈ 129 laborables × 3 h ≈ 387 h: holgura para el temario, que crece con cada lección nueva.
+    Store.settings().examDate = fechaLocal(150);
 
     var plan = Views.horarioPlan();
-    eq(plan.plan.length, 101, "El plan abarca de hoy a la prueba, ambos incluidos");
+    eq(plan.plan.length, 151, "El plan abarca de hoy a la prueba, ambos incluidos");
     eq(plan.horasPorDia, 3, "21 h semanales equivalen a 3 h al día");
-    ok(plan.alcanza, "Con 101 días y 3 h al día cabe todo el temario",
+    ok(plan.alcanza, "Con 151 días y 3 h al día cabe todo el temario",
        plan.horasNecesarias + " h necesarias, " + plan.capacidadTotal + " h disponibles");
 
     var conContenido = plan.plan.filter(function (d) { return d.items.length; });
-    eq(conContenido[0].items[0].moduleId, "arq-m1",
+    eq(conContenido[0].items[0].moduleId, Plan.studyItems()[0].mod.id,
        "El horario empieza por el primer módulo de la ruta recomendada");
 
     var domingos = plan.plan.filter(function (d) { return d.esDomingo; });
@@ -579,6 +835,20 @@
   }).then(function () {
     ok(String(Store.topic("cx-m2").notes).indexOf("método maestro") !== -1, "Las notas se guardan al salir del campo");
 
+    // Desde un programa, preguntar al tutor sobre una unidad.
+    location.hash = "#/programa/automatas-y-lenguajes-formales";
+    return after(80);
+  }).then(function () {
+    var btn = document.querySelector('[data-action="ask-tutor"][data-module="u:automatas-y-lenguajes-formales:5"]');
+    ok(btn !== null, "El programa muestra el botón del tutor por unidad");
+    btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return after(120);
+  }).then(function () {
+    eq(location.hash, "#/tutor", "Preguntar al tutor lleva a la vista del tutor");
+    var sel = document.querySelector("[data-tutor-ctx]");
+    eq(sel && sel.value, "u:automatas-y-lenguajes-formales:5", "El tutor queda anclado a la unidad elegida");
+    Views.tutorState.ctxModule = "";
+
     // Simulacro por la interfaz: configurar, responder y entregar.
     Views.simulacroActions.reset();
     clickOn('.nav-item[data-route="simulacro"]');
@@ -587,19 +857,19 @@
     var v = document.getElementById("view");
     ok(v.querySelector("#smCount") !== null && v.querySelector("#smMinutes") !== null &&
        v.querySelector("#smScope") !== null, "La vista de simulacro muestra su configuración");
-    ok(v.querySelector("#smDiscWrap").classList.contains("hide"),
-       "El selector de disciplinas empieza oculto");
+    ok(v.querySelector("#smBlockWrap").classList.contains("hide"),
+       "El selector de bloques empieza oculto");
 
-    // Al elegir el alcance 'elegir', aparece el selector de disciplinas.
+    // Al elegir el alcance 'elegir', aparece el selector de bloques.
     var scope = v.querySelector("#smScope");
     scope.value = "elegir";
     scope.dispatchEvent(new Event("change", { bubbles: true }));
     return after(40);
   }).then(function () {
     var v = document.getElementById("view");
-    ok(!v.querySelector("#smDiscWrap").classList.contains("hide"),
-       "Elegir el alcance por disciplinas muestra las casillas");
-    ok(v.querySelectorAll(".smDisc").length === 5, "Aparecen las cinco disciplinas");
+    ok(!v.querySelector("#smBlockWrap").classList.contains("hide"),
+       "Elegir el alcance por bloques muestra las casillas");
+    ok(v.querySelectorAll(".smBlock").length === 4, "Aparecen los cuatro bloques");
 
     v.querySelector("#smScope").value = "debil";
     v.querySelector("#smCount").value = "10";
@@ -649,7 +919,7 @@
   }).then(function () {
     var v = document.getElementById("view");
     ok(v.textContent.indexOf("Resultado del simulacro") !== -1, "Se muestra el resultado tras entregar");
-    ok(v.textContent.indexOf("Desglose por disciplina") !== -1, "El resultado trae desglose por disciplina");
+    ok(v.textContent.indexOf("Desglose por bloque") !== -1, "El resultado trae desglose por bloque");
     ok(Store.allSimulacros().length >= 1, "El simulacro hecho por la interfaz queda registrado");
     ok(v.querySelector('[data-action="sm-new"]') !== null, "Se ofrece empezar otro simulacro");
 

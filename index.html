@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maestría · Ciencia e Ingeniería de la Computación</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body>
 
@@ -23,7 +24,7 @@
       <a class="nav-item" data-route="panel"><span class="ni">◈</span>Panel</a>
       <a class="nav-item" data-route="ruta"><span class="ni">⌁</span>Ruta de estudio</a>
       <a class="nav-item" data-route="horario"><span class="ni">▦</span>Horario diario</a>
-      <a class="nav-item" data-route="disciplinas"><span class="ni">▤</span>Disciplinas</a>
+      <a class="nav-item" data-route="plan"><span class="ni">▤</span>Plan de estudios</a>
       <a class="nav-item" data-route="quiz"><span class="ni">◐</span>Quiz</a>
       <a class="nav-item" data-route="simulacro"><span class="ni">◑</span>Simulacro</a>
       <a class="nav-item" data-route="evaluaciones"><span class="ni">▲</span>Evaluaciones</a>
@@ -60,7 +61,18 @@
 <div id="modalRoot"></div>
 <div class="toasts" id="toastRoot"></div>
 
-<!-- Contenido del programa (orden importa: cada archivo empuja una disciplina) -->
+<!-- Plan oficial PCIC (Fase 1 del rediseño). Autogenerados por tools/*.js -->
+<script src="data/plan-estudios.js"></script>
+<script src="data/bibliografia.js"></script>
+<script src="data/legacy-modules.js"></script>
+
+<!-- Lecciones escritas por unidad del plan (Fase 3): un archivo por programa -->
+<script src="data/unidades/automatas-y-lenguajes-formales.js"></script>
+<script src="data/unidades/programacion-avanzada.js"></script>
+<script src="data/unidades/diseno-y-analisis-de-algoritmos.js"></script>
+<script src="data/unidades/arquitectura-de-computadoras.js"></script>
+
+<!-- Contenido legacy (se mantiene cargado mientras las vistas migran al nuevo esquema) -->
 <script src="data/disciplinas/arquitecturas.js"></script>
 <script src="data/disciplinas/software.js"></script>
 <script src="data/disciplinas/complejidad.js"></script>
@@ -71,10 +83,12 @@
 <script src="js/store.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/plan.js"></script>
 <script src="js/views.js"></script>
 <script src="js/views2.js"></script>
 <script src="js/simulacro.js"></script>
 <script src="js/horario.js"></script>
 <script src="js/app.js"></script>
+<script src="js/dashboard-shell.js"></script>
 </body>
 </html>
