@@ -121,11 +121,25 @@
     return null;
   };
 
+  // Las lecciones escritas para unidades del plan (data/unidades/) no
+  // pertenecen a ninguna disciplina antigua: comparten este grupo.
+  var PLAN_DISC = { id: "plan", name: "Plan oficial", short: "Plan oficial", icon: "▤", color: "#7c5cff" };
+  UI.planDiscipline = PLAN_DISC;
+
+  UI.unitLessons = function () {
+    var out = [];
+    (window.UNIT_LESSONS || []).forEach(function (group) {
+      (group.lessons || []).forEach(function (l) { out.push({ programSlug: group.programSlug, lesson: l }); });
+    });
+    return out;
+  };
+
   UI.allModules = function () {
     var out = [];
     UI.disciplines().forEach(function (d) {
       (d.modules || []).forEach(function (m) { out.push({ disc: d, mod: m }); });
     });
+    UI.unitLessons().forEach(function (x) { out.push({ disc: PLAN_DISC, mod: x.lesson }); });
     return out;
   };
 

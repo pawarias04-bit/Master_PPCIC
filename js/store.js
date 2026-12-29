@@ -8,6 +8,10 @@
 
   var KEY = "maestria.ciec.v1";
 
+  // Fecha de la prueba que figura en el plan oficial (PDF del PCIC).
+  var PLAN_EXAM_DATE = (window.PLAN && window.PLAN.meta && window.PLAN.meta.examDate) || "2027-04-08";
+  var OLD_DEFAULT_EXAM_DATE = "2027-03-01";
+
   var DEFAULTS = {
     version: 3,
     theme: "dark",
@@ -15,7 +19,7 @@
       // Examen General de Conocimientos: 8 de abril de 2027 (convocatoria 2028-1).
       // A 4 h diarias (28 h/semana): el temario completo no cabe a 3 h/día.
       // Ambas cosas se cambian en Ajustes.
-      examDate: "2027-04-08",
+      examDate: PLAN_EXAM_DATE,
       hoursPerWeek: 28,
       studentName: "",
       ai: {
@@ -72,19 +76,17 @@
       this.state = deepMerge(DEFAULTS, parsed);
       // Migración v1 -> v2: la convocatoria oficial 2028-1 fija el Examen
       // General de Conocimientos el 8 de abril de 2027, no el 1 de marzo.
-      if (!parsed || parsed.version < 2) {
-        if (this.state.settings.examDate === "2027-03-01") {
-          this.state.settings.examDate = "2027-04-08";
-        }
+      if (parsed && (parsed.version || 1) < 2) {
+        if (this.state.settings.examDate === OLD_DEFAULT_EXAM_DATE) this.state.settings.examDate = PLAN_EXAM_DATE;
         this.state.version = 2;
+        this.save();
       }
       // Migración v2 -> v3: con 3 h/día el temario completo no cabe antes del
       // examen, así que el plan por defecto pasa a 4 h/día (28 h/semana).
-      if (!parsed || parsed.version < 3) {
-        if (this.state.settings.hoursPerWeek === 21) {
-          this.state.settings.hoursPerWeek = 28;
-        }
+      if (parsed && (parsed.version || 1) < 3) {
+        if (this.state.settings.hoursPerWeek === 21) this.state.settings.hoursPerWeek = 28;
         this.state.version = 3;
+        this.save();
       }
       return this.state;
     },
@@ -368,26 +370,25 @@
 
     // Devuelve los módulos ordenados por prioridad de repaso:
     // fallados primero, luego no estudiados, luego flojos.
-    weakModules: function (cur, limit) {
+    weakModules: function (limit) {
       var self = this;
       var items = [];
       var sim = this.simulacroModuleStats();
-      (cur.disciplines || []).forEach(function (d) {
-        (d.modules || []).forEach(function (m) {
-          var r = self.moduleProgress(m);
-          var score;
-          if (r.best === null) score = r.read ? 40 : 60;          // sin evaluar
-          else if (r.best < 70) score = 100 - r.best + 30;         // reprobado: prioridad alta
-          else if (r.best < 85) score = 100 - r.best;              // aprobado flojo
-          else score = 100 - r.best - 20;                          // dominado: baja prioridad
+      UI.allModules().forEach(function (x) {
+        var m = x.mod;
+        var r = self.moduleProgress(m);
+        var score;
+        if (r.best === null) score = r.read ? 40 : 60;          // sin evaluar
+        else if (r.best < 70) score = 100 - r.best + 30;         // reprobado: prioridad alta
+        else if (r.best < 85) score = 100 - r.best;              // aprobado flojo
+        else score = 100 - r.best - 20;                          // dominado: baja prioridad
 
-          // Bajo rendimiento en simulacros: es la señal más fiable, porque
-          // son preguntas sueltas de muchos módulos y en condiciones de examen.
-          var s = sim[m.id];
-          if (s && s.asked >= 2 && s.pct < 60) score += 50;
+        // Bajo rendimiento en simulacros: es la señal más fiable, porque
+        // son preguntas sueltas de muchos módulos y en condiciones de examen.
+        var s = sim[m.id];
+        if (s && s.asked >= 2 && s.pct < 60) score += 50;
 
-          items.push({ disc: d, mod: m, prog: r, score: score, sim: s || null });
-        });
+        items.push({ disc: x.disc, mod: m, prog: r, score: score, sim: s || null });
       });
       items.sort(function (a, b) { return b.score - a.score; });
       return items.slice(0, limit || 5);

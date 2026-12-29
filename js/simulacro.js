@@ -1,5 +1,5 @@
 /* ============================================================
-   simulacro.js — Examen de práctica que cruza disciplinas
+   simulacro.js — Examen de práctica que cruza los bloques del plan
    Diferencias con el quiz por módulo:
      · No da respuesta hasta entregar (condiciones de examen).
      · Permite navegar, marcar preguntas y volver atrás.
@@ -31,47 +31,64 @@
     return scored.slice(0, count).map(function (x) { return x.q; });
   }
 
-  function poolFor(scope, selectedDisciplines) {
+  // Alcances: "debil" (ponderado), "plan" (sin fundamentos previos),
+  // "todas" y "elegir" (bloques del plan concretos).
+  function poolFor(scope, selectedBlocks) {
     var sim = Store.simulacroModuleStats();
     var pool = [];
 
-    UI.disciplines().forEach(function (d) {
-      if (scope === "elegir" && selectedDisciplines.indexOf(d.id) === -1) return;
-      (d.modules || []).forEach(function (m) {
-        // El simulacro imita el examen: solo contenido obligatorio.
-        if (m.optional) return;
-        var built = Views.buildQuestions(m);
-        var prog = Store.moduleProgress(m);
-        var s = sim[m.id];
+    Plan.studyItems().forEach(function (x) {
+      var m = x.mod;
+      // Los módulos opcionales amplían el temario pero no entran en el examen.
+      if (m.optional) return;
+      var block = Plan.blockOf(m.id);
+      if (scope === "plan" && block === "fundamentos") return;
+      if (scope === "elegir" && selectedBlocks.indexOf(block) === -1) return;
 
-        // Peso: cuánto conviene que salga este módulo.
-        var weight = 1;
-        if (scope === "debil") {
-          if (prog.best === null) weight = 3;                 // nunca evaluado
-          else if (prog.best < 70) weight = 4;                // reprobado
-          else if (prog.best < 85) weight = 2.5;              // aprobado flojo
-          else weight = 1;                                    // dominado
-          if (s && s.asked >= 2 && s.pct < 60) weight += 2;    // falla en simulacros
-        }
+      var built = Views.buildQuestions(m);
+      var prog = Store.moduleProgress(m);
+      var s = sim[m.id];
 
-        built.forEach(function (q) {
-          pool.push({
-            moduleId: m.id,
-            discId: d.id,
-            discName: d.short || d.name,
-            moduleTitle: m.title,
-            q: q.q,
-            options: q.options,
-            answer: q.answer,
-            explain: q.explain,
-            weight: weight
-          });
+      // Peso: cuánto conviene que salga este módulo.
+      var weight = 1;
+      if (scope === "debil") {
+        if (prog.best === null) weight = 3;                 // nunca evaluado
+        else if (prog.best < 70) weight = 4;                // reprobado
+        else if (prog.best < 85) weight = 2.5;              // aprobado flojo
+        else weight = 1;                                    // dominado
+        if (s && s.asked >= 2 && s.pct < 60) weight += 2;    // falla en simulacros
+      }
+
+      built.forEach(function (q) {
+        pool.push({
+          moduleId: m.id,
+          blockId: block,
+          moduleTitle: m.title,
+          q: q.q,
+          options: q.options,
+          answer: q.answer,
+          explain: q.explain,
+          weight: weight
         });
       });
     });
 
     return pool;
   }
+
+  function scopeLabel(config) {
+    var sc = config && config.scope;
+    if (sc === "modelo") return (config && config.modelTitle) || "examen modelo";
+    if (sc === "debil") return "puntos débiles";
+    if (sc === "repaso") return "repaso de falladas";
+    if (sc === "plan") return "solo el plan oficial";
+    if (sc === "elegir") {
+      var bs = (config.blocks || []).map(Plan.blockLabel).filter(Boolean);
+      return bs.length ? bs.join(", ") : "selección propia";
+    }
+    return "todo el temario";
+  }
+  Views.simulacroScopeLabel = scopeLabel;
 
   /* ---------- Exámenes modelo fijos ---------- */
 
@@ -113,6 +130,7 @@
             moduleId: m.id,
             discId: d.id,
             discName: d.short || d.name,
+            blockId: Plan.blockOf(m.id),
             moduleTitle: m.title,
             q: q.q,
             options: q.options,
@@ -233,7 +251,7 @@
         scope: "modelo",
         modelId: model.id,
         modelTitle: model.title,
-        disciplines: []
+        blocks: []
       },
       questions: questions,
       answers: new Array(questions.length).fill(null),
@@ -268,18 +286,10 @@
     };
   }
 
-  function scopeLabel(c) {
-    if (!c) return "todas";
-    if (c.scope === "modelo") return c.modelTitle || "examen modelo";
-    if (c.scope === "debil") return "puntos débiles";
-    if (c.scope === "repaso") return "repaso de falladas";
-    return "todas las disciplinas";
-  }
-
   /* ---------- Inicio ---------- */
 
   function start(config) {
-    var pool = poolFor(config.scope, config.disciplines || []);
+    var pool = poolFor(config.scope, config.blocks || []);
     if (!pool.length) { UI.toast("No hay preguntas con ese alcance.", "bad"); return null; }
 
     var count = Math.min(config.count, pool.length);
@@ -290,7 +300,7 @@
         count: count,
         minutes: config.minutes,
         scope: config.scope,
-        disciplines: config.disciplines || []
+        blocks: config.blocks || []
       },
       questions: questions,
       answers: new Array(questions.length).fill(null),
@@ -317,8 +327,7 @@
     var questions = wrong.map(function (r) {
       return {
         moduleId: r.moduleId,
-        discId: r.discId,
-        discName: r.discName,
+        blockId: Plan.blockOf(r.moduleId),
         moduleTitle: r.moduleTitle,
         q: r.q,
         options: r.options,
@@ -329,7 +338,7 @@
     });
 
     SM = {
-      config: { count: questions.length, minutes: null, scope: "repaso", disciplines: [] },
+      config: { count: questions.length, minutes: null, scope: "repaso", blocks: [] },
       questions: questions,
       answers: new Array(questions.length).fill(null),
       flagged: {},
@@ -410,12 +419,13 @@
     return examView();
   };
 
-  function poolSize(scope, disciplines) {
-    return poolFor(scope, disciplines).length;
+  function poolSize(scope, blocks) {
+    return poolFor(scope, blocks).length;
   }
 
   function setup() {
     var total = poolSize("todas", []);
+    var totalPlan = poolSize("plan", []);
     var html = [];
 
     html.push("<h1>Simulacro</h1>");
@@ -457,7 +467,7 @@
         return '<option value="' + n + '"' + (n === 30 ? " selected" : "") + ">" + n + " preguntas</option>";
       }).join("") +
       '<option value="' + total + '">Todas (' + total + ")</option></select>" +
-      '<div class="hint">Hay ' + total + " preguntas disponibles en total.</div></div>");
+      '<div class="hint">Hay ' + total + " preguntas en total, " + totalPlan + " del plan oficial.</div></div>");
 
     html.push('<div class="field"><label>Tiempo límite</label><select id="smMinutes">' +
       '<option value="0">Sin límite</option>' +
@@ -471,15 +481,16 @@
 
     html.push('<div class="field"><label>Alcance</label><select id="smScope">' +
       '<option value="debil" selected>Solo mis puntos débiles (recomendado)</option>' +
-      '<option value="todas">Todas las disciplinas por igual</option>' +
-      '<option value="elegir">Elegir disciplinas…</option>' +
+      '<option value="plan">Solo el plan oficial (sin fundamentos)</option>' +
+      '<option value="todas">Todo por igual</option>' +
+      '<option value="elegir">Elegir bloques…</option>' +
       "</select></div>");
     html.push("</div>");
 
-    html.push('<div id="smDiscWrap" class="field hide"><label>Disciplinas incluidas</label><div class="gap">');
-    UI.disciplines().forEach(function (d) {
-      html.push('<label class="q-opt" style="cursor:pointer;padding:8px 11px"><input type="checkbox" class="smDisc" value="' + E(d.id) + '" checked style="width:auto"> ' +
-        '<span class="txt">' + d.icon + " " + E(d.short || d.name) + "</span></label>");
+    html.push('<div id="smBlockWrap" class="field hide"><label>Bloques incluidos</label><div class="gap">');
+    Plan.BLOCK_IDS.forEach(function (b) {
+      html.push('<label class="q-opt" style="cursor:pointer;padding:8px 11px"><input type="checkbox" class="smBlock" value="' + E(b) + '" checked style="width:auto"> ' +
+        '<span class="txt">' + E(Plan.blockLabel(b)) + " (" + poolSize("elegir", [b]) + ")</span></label>");
     });
     html.push("</div></div>");
 
@@ -514,8 +525,7 @@
     html.push('<div class="spread">');
     html.push("<div><h1 style='margin-bottom:3px'>Simulacro en curso</h1>" +
       '<p class="small muted" style="margin:0">' + answered + " de " + n + " respondidas · " +
-      E(scopeLabel(SM.config)) +
-      "</p></div>");
+      E(scopeLabel(SM.config)) + "</p></div>");
     html.push('<div class="gap"><span id="smPace" class="chip">≈ — s por pregunta</span>' +
       '<span id="smTimer" class="chip">' + fmt(remaining()) + '</span>' +
       '<button class="btn btn-primary" data-action="sm-submit">Entregar</button></div>');
@@ -538,7 +548,7 @@
     html.push("</div></div>");
 
     html.push('<div class="card mt"><div class="spread">' +
-      '<span class="chip">' + E(q.discName) + "</span>" +
+      '<span class="chip">' + E(Plan.blockLabel(q.blockId)) + "</span>" +
       '<span class="small muted">Pregunta ' + (SM.current + 1) + " de " + n + "</span></div>");
     html.push('<h3 class="mt-sm">' + E(q.q) + "</h3>");
 
@@ -575,8 +585,7 @@
       '<p class="small muted" style="margin:0">' + Math.round(r.seconds / 60) + " minutos · " +
       (r.answered !== undefined && r.answered < r.total
         ? r.answered + " de " + r.total + " respondidas · " : "") +
-      E(scopeLabel(r.config)) +
-      " · registrado en Evaluaciones</p></div></div>" +
+      E(scopeLabel(r.config)) + " · registrado en Evaluaciones</p></div></div>" +
       '<div class="callout ' + (cls === "ok" ? "ok" : cls === "warn" ? "warn" : "") + '"><div class="ct">Lectura</div><p>' + E(verdict) + "</p></div></div>");
 
     // Ritmo: cuánto tardas y cuántas preguntas harías en 3 horas.
@@ -585,7 +594,6 @@
       var mins = Math.floor(r.seconds / 60);
       var segs = Math.round(r.seconds) % 60;
       var nota;
-      // En el examen de resistencia lo que importa es cuántas respondiste.
       var alcance = "";
       if (r.config && r.config.minutes >= 180 && r.answered !== undefined && r.answered < r.total) {
         alcance = "En los " + r.config.minutes + " minutos respondiste " + r.answered +
@@ -612,7 +620,6 @@
         "</div>" +
         '<p class="small muted mt-sm">' + E(alcance + nota) + "</p>");
 
-      // Las preguntas que más tiempo te costaron.
       var withTimes = (r.times || []).map(function (t, i) {
         return { t: t, q: r.review[i] };
       }).filter(function (x) { return x.q; });
@@ -623,7 +630,7 @@
           '<div class="list">');
         slow.forEach(function (x) {
           html.push('<div class="row"><div class="grow"><div class="t">' + E(x.q.moduleTitle) + "</div>" +
-            '<div class="d">' + E(x.q.discName) + " · " + (x.q.correct ? "acertada" : "fallada") + "</div></div>" +
+            '<div class="d">' + E(Plan.contextLabel(x.q.moduleId)) + " · " + (x.q.correct ? "acertada" : "fallada") + "</div></div>" +
             '<span class="chip">' + Math.round(x.t) + " s</span>" +
             '<button class="btn btn-sm" data-action="go" data-route="estudio/' + E(x.q.moduleId) + '">Repasar</button></div>');
         });
@@ -632,18 +639,15 @@
       html.push("</div>");
     }
 
-    // Desglose por disciplina
-    html.push("<h2>Desglose por disciplina</h2><div class=\"list\">");
-    UI.disciplines().forEach(function (d) {
-      var b = r.byDiscipline[d.id];
-      if (!b) return;
-      var pct = b.total ? Math.round(b.score / b.total * 100) : 0;
-      var chip = pct >= 70 ? "chip-ok" : (pct >= 50 ? "chip-warn" : "chip-bad");
-      html.push('<div class="row"><span class="ico">' + d.icon + "</span>" +
-        '<div class="grow"><div class="t">' + E(d.short || d.name) + "</div>" +
-        '<div class="mt-sm">' + UI.bar(pct, pct >= 70 ? "var(--ok)" : (pct >= 50 ? "var(--warn)" : "var(--bad)")) + "</div></div>" +
+    // Desglose por bloque del plan
+    html.push("<h2>Desglose por bloque</h2><div class=\"list\">");
+    Plan.breakdown(r.review).forEach(function (b) {
+      var chip = b.pct >= 70 ? "chip-ok" : (b.pct >= 50 ? "chip-warn" : "chip-bad");
+      html.push('<div class="row">' +
+        '<div class="grow"><div class="t">' + E(b.label) + (b.id === "fundamentos" ? ' <span class="small muted">· fuera del temario oficial</span>' : "") + "</div>" +
+        '<div class="mt-sm">' + UI.bar(b.pct, b.pct >= 70 ? "var(--ok)" : (b.pct >= 50 ? "var(--warn)" : "var(--bad)")) + "</div></div>" +
         '<span class="chip ' + chip + '">' + b.score + "/" + b.total + "</span>" +
-        '<b class="small">' + pct + "%</b></div>");
+        '<b class="small">' + b.pct + "%</b></div>");
     });
     html.push("</div>");
 
@@ -652,11 +656,11 @@
     if (failed.length) {
       var byModule = {};
       failed.forEach(function (x) {
-        if (!byModule[x.moduleId]) byModule[x.moduleId] = { title: x.moduleTitle, disc: x.discName, n: 0 };
+        if (!byModule[x.moduleId]) byModule[x.moduleId] = { title: x.moduleTitle, n: 0 };
         byModule[x.moduleId].n++;
       });
       var mods = Object.keys(byModule).map(function (k) {
-        return { id: k, title: byModule[k].title, disc: byModule[k].disc, n: byModule[k].n };
+        return { id: k, title: byModule[k].title, ctx: Plan.contextLabel(k), n: byModule[k].n };
       }).sort(function (a, b) { return b.n - a.n; });
 
       html.push('<h2>Módulos a repasar <span class="chip">' + mods.length + "</span></h2>");
@@ -665,7 +669,7 @@
       html.push('<div class="list">');
       mods.forEach(function (m) {
         html.push('<div class="row"><div class="grow"><div class="t">' + E(m.title) + "</div>" +
-          '<div class="d">' + E(m.disc) + " · " + m.n + " fallada(s)</div></div>" +
+          '<div class="d">' + E(m.ctx) + " · " + m.n + " fallada(s)</div></div>" +
           '<button class="btn btn-sm btn-primary" data-action="go" data-route="estudio/' + E(m.id) + '">Estudiar</button>' +
           '<button class="btn btn-sm" data-action="go" data-route="quiz/' + E(m.id) + '">Quiz del módulo</button></div>');
       });
@@ -675,7 +679,7 @@
       failed.forEach(function (x, i) {
         html.push('<div class="card" style="padding:14px 16px">' +
           '<div class="spread"><strong style="font-size:14px">' + (i + 1) + ". " + E(x.q) + "</strong>" +
-          '<span class="chip">' + E(x.discName) + "</span></div>" +
+          '<span class="chip">' + E(Plan.blockLabel(Plan.blockOf(x.moduleId))) + "</span></div>" +
           '<p class="small mt-sm" style="margin-bottom:0"><strong>Correcta:</strong> ' + E(x.options[x.answer]) + "</p>" +
           (x.yourAnswer === null
             ? '<p class="small muted" style="margin:4px 0 0"><em>Sin responder</em></p>'
@@ -708,8 +712,7 @@
       var yours = SM.answers[i];
       return {
         moduleId: q.moduleId,
-        discId: q.discId,
-        discName: q.discName,
+        blockId: q.blockId,
         moduleTitle: q.moduleTitle,
         q: q.q,
         options: q.options,
@@ -722,12 +725,8 @@
 
     var score = review.filter(function (x) { return x.correct; }).length;
     var total = review.length;
-    var byDiscipline = {};
-    review.forEach(function (x) {
-      if (!byDiscipline[x.discId]) byDiscipline[x.discId] = { score: 0, total: 0 };
-      byDiscipline[x.discId].total++;
-      if (x.correct) byDiscipline[x.discId].score++;
-    });
+    var byBlock = {};
+    Plan.breakdown(review).forEach(function (b) { byBlock[b.id] = { score: b.score, total: b.total }; });
 
     var seconds = Math.round((Date.now() - SM.startedAt) / 1000);
     var result = {
@@ -737,7 +736,7 @@
       pct: total ? Math.round(score / total * 100) : 0,
       seconds: seconds,
       times: (SM.times || []).map(function (t) { return Math.round(t * 10) / 10; }),
-      byDiscipline: byDiscipline,
+      byBlock: byBlock,
       review: review,
       config: SM.config
     };
@@ -749,10 +748,11 @@
       config: SM.config,
       score: score,
       total: total,
+      answered: result.answered,
       pct: result.pct,
       seconds: seconds,
       times: result.times,
-      byDiscipline: byDiscipline,
+      byBlock: byBlock,
       review: review
     });
 

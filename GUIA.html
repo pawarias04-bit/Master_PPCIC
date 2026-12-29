@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del panel de estudio</title>
+<meta name="claude:search" content="Guía para compañeros sobre cómo usar un panel de estudio local para la prueba de conocimientos de una maestría en computación. Explica cómo abrirlo, cómo estudiar con lecciones, quizzes, simulacros y horario, y qué partes del plan oficial ya tienen contenido y cuáles faltan. Página de ayuda tipo manual de usuario con estado del proyecto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#13111c);--ink:light-dark(#1b1630,#ece9f7);--mute:light-dark(#5d5873,#a9a3c2);
+  --vi:#7c5cff;--vi-ink:light-dark(#5b3fe0,#b4a3ff);--band:light-dark(#f1edff,#1c1830);--card:light-dark(#ffffff,#211d33);
+  --line:light-dark(#e2dcf7,#322c4a);--ok:light-dark(#0f8a5f,#4fd1a0);--warn:light-dark(#b45309,#f6b65a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+h3{font-size:18px;font-weight:700}
+p{margin:0 0 .9em;max-width:68ch}
+a{color:var(--vi-ink)}
+code{font-size:.92em;background:var(--band);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.alt{background:var(--band)}
+.scroll{overflow-x:auto}
+
+/* Portada */
+.hero{background:var(--vi);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p{color:#efeaff;font-size:17px}
+.hero .lead{font-size:19px;color:#fff}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px}
+.facts div{font-size:14px;color:#e6deff}
+.facts b{display:block;font:800 30px/1.1 "Plus Jakarta Sans",sans-serif;color:#fff}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* Maqueta de la app */
+.mock{background:#13111c;border-radius:14px;padding:12px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;box-shadow:0 18px 40px rgba(20,10,60,.35);font-size:13px;color:#ece9f7}
+.mock nav{display:flex;flex-direction:column;gap:3px}
+.mock nav span{padding:6px 8px;border-radius:7px;color:#b9b3d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mock nav span.on{background:#2a2442;color:#fff;font-weight:600}
+.mock nav small{color:#7d77a0;font-size:11px;margin:8px 8px 2px}
+.mock .main{display:flex;flex-direction:column;gap:10px}
+.mock .ban{background:var(--vi);border-radius:10px;padding:12px 14px}
+.mock .ban b{display:block;font:700 15px/1.25 "Plus Jakarta Sans",sans-serif}
+.mock .ban i{display:inline-block;margin-top:8px;background:#13111c;color:#fff;font-style:normal;padding:4px 10px;border-radius:99px;font-size:12px}
+.mock .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mock .tile{background:#211d33;border-radius:9px;padding:8px 10px}
+.mock .tile small{display:block;color:#a9a3c2;font-size:11px}
+.mock .bar{height:6px;background:#322c4a;border-radius:9px;margin-top:6px;overflow:hidden}
+.mock .bar i{display:block;height:100%;background:#9f8bff}
+@media(max-width:520px){.mock{grid-template-columns:minmax(0,1fr)}.mock nav{flex-direction:row;flex-wrap:wrap}.mock nav small{display:none}}
+
+/* Índice */
+.toc{position:relative;background:var(--bg);border-bottom:1px solid var(--line)}
+.toc .wrap{display:flex;gap:6px;padding-block:10px}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:99px;background:var(--band)}
+.toc a:hover,.toc a:focus-visible{background:var(--vi);color:#fff;outline:none}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+
+/* Pasos */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--vi);color:#fff;font:800 16px "Plus Jakarta Sans",sans-serif;margin-bottom:10px}
+.step p{margin:0;font-size:15px}
+
+/* Ciclo de estudio */
+.cycle{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0 6px}
+.cycle div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.cycle b{display:block;color:var(--vi-ink)}
+
+/* Secciones */
+.secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.sec{border-top:3px solid var(--vi);background:var(--card);border-radius:0 0 12px 12px;padding:14px 16px}
+.sec h3{margin-bottom:4px}
+.sec p{margin:0;font-size:15px;color:var(--mute)}
+.sec p b{color:var(--ink);font-weight:600}
+
+/* Estado */
+.prog{display:grid;gap:14px;margin:20px 0 28px}
+.row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) auto;gap:14px;align-items:center}
+.row .lab{font-weight:600}
+.row .lab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{height:16px;background:var(--line);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--vi);border-radius:99px}
+.row .num{font:700 16px "Plus Jakarta Sans",sans-serif;white-space:nowrap}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .track{grid-column:1/-1;order:3}}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.box h3{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.box ul{margin:0;padding-left:20px}
+.box li{margin-bottom:8px}
+.box li small{color:var(--mute)}
+.note{border-left:4px solid var(--warn);background:var(--card);padding:12px 16px;border-radius:0 10px 10px 0;margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Guía del panel de estudio</h1>
+      <p class="lead">Un panel local para preparar la prueba de conocimientos de la Maestría en Ciencia e Ingeniería de la Computación, organizado según el plan oficial del programa.</p>
+      <p>Las cuatro materias básicas ya tienen lección y quiz en todas sus unidades. Aquí está cómo usarlo y qué falta.</p>
+      <div class="facts">
+        <div><b>60</b>módulos con lección</div>
+        <div><b>340</b>preguntas de quiz</div>
+        <div><b>24 / 419</b>unidades oficiales con lección</div>
+      </div>
+    </div>
+    <div class="mock" aria-label="Esquema de la pantalla principal del panel">
+      <nav>
+        <small>General</small>
+        <span class="on">Panel</span><span>Ruta de estudio</span><span>Horario diario</span><span>Plan de estudios</span>
+        <small>Estudio</small>
+        <span>Quiz</span><span>Simulacro</span><span>Evaluaciones</span><span>Tutor IA</span>
+        <small>Ajustes</small>
+        <span>Recordatorios</span><span>Recomendaciones</span><span>Ajustes</span>
+      </nav>
+      <div class="main">
+        <div class="ban"><b>Buenos días, continúa con Lenguajes regulares y autómatas finitos</b><i>Seguir estudiando ›</i></div>
+        <div class="tiles">
+          <div class="tile"><small>Básicas · 22/22 unidades</small>Plan oficial<div class="bar"><i style="width:35%"></i></div></div>
+          <div class="tile"><small>Especializadas · 2/49</small>Plan oficial<div class="bar"><i style="width:10%"></i></div></div>
+          <div class="tile"><small>Optativas · 0/348</small>Plan oficial<div class="bar"><i style="width:0"></i></div></div>
+          <div class="tile"><small>19 módulos</small>Fundamentos<div class="bar"><i style="width:20%"></i></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Secciones de la guía">
+  <div class="wrap scroll">
+    <a href="#empezar">Empezar</a><a href="#estudiar">Cómo estudiar</a><a href="#secciones">Secciones</a>
+    <a href="#progreso">Progreso</a><a href="#tutor">Tutor IA</a><a href="#datos">Tus datos</a><a href="#estado">Estado del proyecto</a>
+  </div>
+</nav>
+
+<section class="band" id="empezar">
+  <div class="wrap">
+    <h2>Abrirlo toma un minuto y no necesita instalación</h2>
+    <p>Funciona sin servidor ni conexión: son archivos que abre el navegador. Usa Chrome, Edge o Firefox actuales.</p>
+    <div class="steps">
+      <div class="step"><h3>Copia la carpeta completa</h3><p>Necesitas toda la carpeta del proyecto, no solo <code>index.html</code>: las lecciones están en <code>data/</code> y el motor en <code>js/</code>.</p></div>
+      <div class="step"><h3>Ábrelo</h3><p>Doble clic en <code>abrir.cmd</code> (Windows) o en <code>index.html</code>. También puedes arrastrar <code>index.html</code> al navegador.</p></div>
+      <div class="step"><h3>Configura Ajustes</h3><p>Tu nombre, la fecha de la prueba (por defecto el 8 de abril de 2027, la del plan oficial) y tus horas de estudio por semana.</p></div>
+      <div class="step"><h3>Empieza por la Ruta</h3><p>La <b>Ruta de estudio</b> y el <b>Horario diario</b> ya están ordenados: primero las básicas, después las especializadas y al final los fundamentos.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="estudiar">
+  <div class="wrap">
+    <h2>Cada módulo se estudia en el mismo ciclo</h2>
+    <p>Un módulo cuenta como dominado cuando lo has leído y has aprobado su quiz con 70% o más.</p>
+    <div class="cycle">
+      <div><b>Lee la lección</b>Objetivos, teoría, puntos clave y errores frecuentes.</div>
+      <div><b>Márcala</b>«Estudiando» al empezar; vale la mitad del módulo.</div>
+      <div><b>Haz el quiz</b>5 o 6 preguntas, con explicación de cada respuesta.</div>
+      <div><b>¿Menos de 70%?</b>Vuelve a la lección y repite solo las falladas.</div>
+      <div><b>Domínalo</b>Con el quiz aprobado el módulo llega al 100%.</div>
+    </div>
+    <p>En cada lección puedes poner tu confianza del 1 al 5 y escribir notas personales, que se guardan solas al salir del campo. Los domingos el horario no pone temas nuevos: son para un <b>simulacro</b> y repasar lo más flojo.</p>
+  </div>
+</section>
+
+<section class="band" id="secciones">
+  <div class="wrap">
+    <h2>Qué hace cada sección del menú</h2>
+    <div class="secs">
+      <div class="sec"><h3>Panel</h3><p>Tu avance en el plan oficial, el <b>siguiente paso</b>, la prioridad de repaso, los recordatorios y los días que faltan.</p></div>
+      <div class="sec"><h3>Ruta de estudio</h3><p>Todos los módulos en orden: <b>básicas</b>, luego <b>especializadas y optativas</b>, al final <b>fundamentos previos</b>. Avisa si tu ritmo no alcanza.</p></div>
+      <div class="sec"><h3>Horario diario</h3><p>Qué estudiar <b>cada día</b> hasta la prueba según tus horas. Se recalcula solo si te atrasas.</p></div>
+      <div class="sec"><h3>Plan de estudios</h3><p>Los programas oficiales con sus <b>unidades, temario y bibliografía</b>. Cada unidad enlaza su lección y tiene un botón para preguntar al tutor.</p></div>
+      <div class="sec"><h3>Quiz</h3><p>Evaluación por módulo con <b>corrección inmediata</b>. Las opciones se mezclan en cada intento.</p></div>
+      <div class="sec"><h3>Simulacro</h3><p>Examen que mezcla módulos, con <b>temporizador</b> y sin respuestas hasta entregar. Alcance: puntos débiles, solo el plan oficial, todo o por bloques.</p></div>
+      <div class="sec"><h3>Evaluaciones</h3><p>Historial de quizzes y simulacros, <b>promedio por bloque</b> y lo que falta por evaluar.</p></div>
+      <div class="sec"><h3>Recordatorios</h3><p>Avisos únicos, diarios o semanales. Solo suenan con la página abierta.</p></div>
+      <div class="sec"><h3>Recomendaciones</h3><p>La <b>bibliografía básica oficial</b> de las materias obligatorias, lecturas de apoyo y una rutina semanal.</p></div>
+      <div class="sec"><h3>Tutor IA</h3><p>Chat para resolver dudas, anclado a un módulo o a una unidad del plan. <b>Necesita tu propia clave</b> de un proveedor de IA.</p></div>
+      <div class="sec"><h3>Ajustes</h3><p>Tema claro u oscuro, fecha, horas por semana, configuración del tutor y <b>exportar o importar</b> tu progreso.</p></div>
+      <div class="sec"><h3>Buscador</h3><p>Arriba, en la barra: encuentra cualquier <b>programa o módulo</b> por su nombre.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="progreso">
+  <div class="wrap">
+    <h2>El porcentaje del plan solo cuenta las unidades oficiales con lección</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Tipo de módulo</th><th>Qué es</th><th>¿Suma al % del plan?</th></tr></thead>
+        <tbody>
+          <tr><td>Unidad del plan</td><td>Lección escrita para una unidad oficial y siguiendo su temario.</td><td>Sí</td></tr>
+          <tr><td>Material de apoyo</td><td>Lección relacionada con una unidad, pero que no cubre todos sus subtemas.</td><td>No; se estudia igual</td></tr>
+          <tr><td>Fundamentos previos</td><td>Temas de base fuera del temario oficial (matemáticas, extensiones modernas).</td><td>No; tiene su propia barra</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:16px">Junto al porcentaje verás la <b>cobertura</b>: cuántas de las 419 unidades oficiales tienen ya lección. Un simulacro no sube el progreso de los módulos, pero sus fallos sí alimentan la prioridad de repaso.</p>
+  </div>
+</section>
+
+<section class="band" id="tutor">
+  <div class="wrap">
+    <h2>El tutor funciona con la clave de cada quien</h2>
+    <p>La página no trae ningún modelo de IA. En <b>Ajustes → Tutor IA</b> elige el formato (Anthropic u OpenAI compatible), escribe el nombre del modelo, la URL base y tu clave, y pulsa <b>Probar conexión</b>. La clave se guarda solo en tu navegador.</p>
+    <p>Si falla, el mensaje dice el error exacto. Abriendo la página como archivo local, algunos proveedores bloquean la petición por seguridad del navegador (CORS); eso depende del proveedor, no de la página. El resto de la aplicación funciona igual sin tutor.</p>
+    <p>Truco útil: en <b>Plan de estudios</b>, cada unidad tiene «Preguntar al tutor sobre esta unidad». Así el tutor recibe su temario oficial, lo que sirve para las unidades que aún no tienen lección.</p>
+  </div>
+</section>
+
+<section class="band alt" id="datos">
+  <div class="wrap">
+    <h2>Tu progreso vive en tu navegador: exporta una copia de vez en cuando</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Lo que conviene saber</h3>
+        <ul>
+          <li>Todo se guarda en el navegador que usas. Nada se envía a ningún servidor, salvo lo que escribas al tutor.</li>
+          <li>Un navegador, un progreso: no se sincroniza entre computadoras ni con el celular.</li>
+          <li>Si borras los datos de navegación, se pierde el progreso.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Cómo protegerlo</h3>
+        <ul>
+          <li><b>Ajustes → Exportar JSON</b> descarga una copia de tu progreso, notas, quizzes y recordatorios.</li>
+          <li><b>Importar JSON</b> la restaura en otro navegador o computadora.</li>
+          <li>Cada uno debe usar su propio navegador o perfil: compartir uno mezcla los progresos.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="estado">
+  <div class="wrap">
+    <h2>Las básicas están completas; especializadas y optativas siguen casi sin lección</h2>
+    <p>Estado a 21 de diciembre de 2026. Unidades oficiales con lección propia, por bloque del plan:</p>
+    <div class="prog" id="prog"></div>
+
+    <div class="cols">
+      <div class="box">
+        <h3><span class="dot" style="background:var(--ok)"></span>Hecho</h3>
+        <ul>
+          <li>El <b>plan oficial completo</b>: 72 programas, 419 unidades con su temario y la bibliografía oficial.</li>
+          <li><b>Las 4 básicas con lección y quiz en todas sus unidades</b>: Arquitectura de computadoras (7), Autómatas y lenguajes formales (5), Diseño y análisis de algoritmos (6) y Programación avanzada (4).</li>
+          <li><b>Ingeniería de software</b>: unidades 4 y 5 con lección.</li>
+          <li>17 lecciones de <b>material de apoyo</b> y 19 módulos de <b>fundamentos previos</b>.</li>
+          <li>Ruta, horario, quizzes, simulacro, evaluaciones, recordatorios, recomendaciones y tutor, todo organizado por el plan oficial.</li>
+          <li>Funciona en celular y en modo claro u oscuro.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3><span class="dot" style="background:var(--warn)"></span>Pendiente</h3>
+        <ul>
+          <li><b>Especializadas</b>: faltan lecciones para Inteligencia artificial (12 unidades), Lógica computacional (8), Modelación matemática y computacional I (7), Redes de computadoras (7), Visión computacional (7) y 6 de las 8 unidades de Ingeniería de software.</li>
+          <li><b>Optativas</b>: 56 programas sin lección propia; solo algunas tienen material de apoyo.</li>
+          <li>Revisión externa de las lecciones nuevas, sobre todo la notación de Arquitectura (unidades 2 y 3) frente al libro del curso.</li>
+          <li>Algunos títulos de unidad vienen sin tildes desde el PDF oficial, y en Programación avanzada el PDF numera mal los subtemas de la unidad 2.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>Sobre el tiempo:</b> el temario completo suma unas 311 h y, a 3 h diarias sin domingos, hasta el 8 de abril caben unas 282 h. Con ese ritmo el horario deja fuera unas 29 h de fundamentos previos (todo el plan oficial sí cabe). Para cubrirlo todo, pon <b>24 h por semana</b> en Ajustes.
+    </div>
+    <p style="margin-top:16px">Antes de decidir qué estudiar, confirma en la convocatoria del programa qué materias entran en la prueba: si son las básicas, el temario ya está cubierto.</p>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">
+    <p>Limitaciones conocidas: los recordatorios solo avisan con la página abierta; el tutor depende de que tu proveedor acepte peticiones desde el navegador; la teoría es un punto de partida sólido, pero conviene contrastarla con la bibliografía oficial.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const bloques = [
+    { n: "Básicas", d: "4 programas", hechas: 22, total: 22 },
+    { n: "Especializadas", d: "6 programas", hechas: 2, total: 49 },
+    { n: "Optativas", d: "56 programas", hechas: 0, total: 348 }
+  ];
+  document.getElementById("prog").innerHTML = bloques.map(b =>
+    '<div class="row"><div class="lab">' + b.n + '<small>' + b.d + '</small></div>' +
+    '<div class="track" role="img" aria-label="' + b.hechas + ' de ' + b.total + ' unidades"><i style="width:' + (b.hechas / b.total * 100) + '%"></i></div>' +
+    '<div class="num">' + b.hechas + ' / ' + b.total + '</div></div>'
+  ).join("");
+}
+</script>
+</body>
+</html>
