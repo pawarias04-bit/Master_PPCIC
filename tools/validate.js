@@ -16,7 +16,13 @@ var DISC_FILES = [
   "software.js",
   "complejidad.js",
   "proyectos.js",
-  "fundamentos.js"
+  "fundamentos.js",
+  "programacion.js",
+  "redes.js",
+  "ia.js",
+  "vision.js",
+  "cientifica.js",
+  "basedatos.js"
 ];
 DISC_FILES.forEach(function (f) {
   require(path.join(__dirname, "..", "data", "disciplinas", f));
@@ -34,6 +40,8 @@ function loadDataFile(rel) {
 var planLoaded = loadDataFile("plan-estudios.js");
 var biblioLoaded = loadDataFile("bibliografia.js");
 var legacyLoaded = loadDataFile("legacy-modules.js");
+// Los exámenes modelo viven en data/modelos.js (archivo plano window.EXAM_MODELS).
+loadDataFile("modelos.js");
 
 var C = global.window.CURRICULUM;
 var PLAN = global.window.PLAN;
@@ -309,17 +317,56 @@ if (PLAN) (PLAN.sections || []).forEach(function (sec) {
   });
 });
 
+/* ---------- Exámenes modelo ---------- */
+
+var MODELS = (global.window.EXAM_MODELS || []);
+var seenModel = {};
+var totalObligatorias = 0;
+(C.disciplines || []).forEach(function (d) {
+  (d.modules || []).forEach(function (m) {
+    if (!m.optional) totalObligatorias += (m.quiz || []).length;
+  });
+});
+
+MODELS.forEach(function (mo) {
+  if (!mo.id) { err("Examen modelo sin id."); return; }
+  if (seenModel[mo.id]) err("Id de examen modelo duplicado: " + mo.id);
+  seenModel[mo.id] = true;
+  if (!mo.title) err("Modelo " + mo.id + ": sin título.");
+  if (typeof mo.count !== "number" || mo.count <= 0) err("Modelo " + mo.id + ": número de preguntas inválido.");
+  if (typeof mo.minutes !== "number" || mo.minutes < 0) err("Modelo " + mo.id + ": tiempo inválido.");
+  if (typeof mo.seed !== "number") err("Modelo " + mo.id + ": falta la semilla.");
+  if (mo.count > totalObligatorias) {
+    err("Modelo " + mo.id + ": pide " + mo.count + " preguntas y solo hay " + totalObligatorias + " obligatorias.");
+  }
+  if (mo.kind !== "resistencia" && (mo.count < 55 || mo.count > 65)) {
+    warn("Modelo " + mo.id + ": se esperaban unas 60 preguntas y tiene " + mo.count + ".");
+  }
+  if (mo.weights) {
+    Object.keys(mo.weights).forEach(function (k) {
+      if (!seenDiscipline[k]) err("Modelo " + mo.id + ": disciplina desconocida en el reparto: " + k);
+      if (!(Number(mo.weights[k]) >= 0)) err("Modelo " + mo.id + ": peso inválido en " + k);
+    });
+  }
+});
+stats.models = MODELS.length;
+
 /* ---------- Informe ---------- */
 
 console.log("");
-console.log("  Contenido legacy (CURRICULUM)");
-console.log("  -----------------------------");
+console.log("  Contenido CURRICULUM (disciplinas y módulos)");
+console.log("  -------------------------------------------");
 console.log("  Disciplinas .......... " + legacyContent.disciplines);
 console.log("  Módulos .............. " + legacyContent.modules);
 console.log("  Lecciones ............ " + legacyContent.lessons + "  (~" + legacyContent.words.toLocaleString("es-ES") + " palabras de teoría)");
 console.log("  Preguntas de quiz .... " + legacyContent.questions);
 console.log("  Recursos citados ..... " + legacyContent.resources);
 console.log("  Horas estimadas ...... " + legacyContent.hours);
+console.log("");
+console.log("  Exámenes modelo");
+console.log("  ---------------");
+console.log("  Modelos .............. " + MODELS.length);
+console.log("  Preguntas obligatorias " + totalObligatorias);
 console.log("");
 console.log("  Plan oficial PCIC (PLAN)");
 console.log("  ------------------------");

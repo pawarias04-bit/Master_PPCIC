@@ -86,7 +86,7 @@
         var n = Store.attempts(m.id).length;
         var cls = best === null ? "" : (best >= 70 ? "chip-ok" : "chip-bad");
         html.push('<div class="row">' +
-          '<div class="grow"><div class="t">' + E(m.title) + "</div>" +
+          '<div class="grow"><div class="t">' + E(m.title) + (m.optional ? ' <span class="chip">Opcional</span>' : "") + "</div>" +
           '<div class="d">' + E(Plan.contextLabel(m.id)) + " · " + (m.quiz || []).length + " preguntas" + (n ? " · " + n + " intento(s)" : "") + "</div></div>" +
           '<span class="chip ' + cls + '">' + (best === null ? "Sin evaluar" : "Mejor " + best + "%") + "</span>" +
           '<button class="btn btn-sm btn-primary" data-action="go" data-route="quiz/' + E(m.id) + '">' + (n ? "Repetir" : "Empezar") + "</button>" +
@@ -298,7 +298,8 @@
     html.push("</div>");
 
     // Módulos sin evaluar, en el orden de la ruta (primero lo del plan).
-    var pending = items.filter(function (x) { return Store.bestPct(x.mod.id) === null; });
+    // Los opcionales quedan fuera de pendientes: son ampliación voluntaria.
+    var pending = items.filter(function (x) { return !x.mod.optional && Store.bestPct(x.mod.id) === null; });
     if (pending.length) {
       var pendPlan = pending.filter(function (x) { return x.cat !== "fundamentos"; }).length;
       html.push('<details class="week mt"><summary>Pendientes de evaluar <span class="chip">' + pending.length + "</span>" +
@@ -325,7 +326,8 @@
           '<div class="spread"><div class="grow">' +
             '<div class="t" style="font-weight:600">' + s.score + "/" + s.total + " · " + E(Views.simulacroScopeLabel(s.config)) + "</div>" +
             '<div class="d">' + UI.fmtDate(s.at, true) +
-              (s.seconds ? " · " + Math.round(s.seconds / 60) + " min" : "") + "</div>" +
+              (s.seconds ? " · " + Math.round(s.seconds / 60) + " min" : "") +
+              (s.seconds && s.total ? " · " + Math.round(s.seconds / s.total) + " s/pregunta" : "") + "</div>" +
           "</div>" +
           '<span class="chip ' + cls + '">' + s.pct + "%</span>" +
           '<button class="btn btn-sm btn-ghost btn-danger" data-action="simulacro-del" data-id="' + E(s.id) + '">✕</button>' +
@@ -334,6 +336,37 @@
             return '<span class="chip ' + pctChip(b.pct) + '">' + E(b.label) + " " + b.score + "/" + b.total + "</span>";
           }).join("") + "</div>" +
         "</div>");
+      });
+      html.push("</div>");
+    }
+
+    // Evolución por examen modelo
+    var evo = Store.modelEvolution();
+    if (evo.length) {
+      html.push('<h2>Evolución por examen modelo</h2>');
+      html.push('<p class="small muted">Solo aparecen los modelos que has hecho. Compara la primera y la última nota, y el ritmo.</p>');
+      html.push('<div class="list">');
+      evo.forEach(function (g) {
+        var delta = g.deltaPct;
+        var cls = delta > 0 ? "chip-ok" : (delta < 0 ? "chip-bad" : "chip");
+        var signo = delta > 0 ? "+" : "";
+        html.push('<div class="card" style="padding:14px 16px">' +
+          '<div class="spread"><div class="grow">' +
+            '<div class="t" style="font-weight:600">' + E(g.title) + "</div>" +
+            '<div class="d">' + g.count + " intento(s) · mejor " + g.best.pct + "% · última " + g.last.pct + "%</div>" +
+          "</div>" +
+          '<span class="chip ' + cls + '">' + signo + delta + " pts</span>" +
+          "</div>");
+        html.push('<div class="small muted mt-sm">' + g.attempts.map(function (s) {
+          var ritmo = (s.seconds && s.total) ? " · " + Math.round(s.seconds / s.total) + " s/p" : "";
+          return UI.fmtDate(s.at, true) + ": " + s.pct + "%" + ritmo;
+        }).join(" → ") + "</div>");
+        if (g.lastPace !== null) {
+          html.push('<div class="small mt-sm">Ritmo actual: ' + g.lastPace + " s/pregunta" +
+            (g.bestPace !== null && g.bestPace !== g.lastPace ? " · mejor: " + g.bestPace + " s/pregunta" : "") +
+            "</div>");
+        }
+        html.push("</div>");
       });
       html.push("</div>");
     }
@@ -485,7 +518,9 @@
     html.push('<p class="small muted">Selección que acompaña a los 40 módulos de estudio, agrupada por área temática. Es apoyo: no sustituye a la bibliografía oficial.</p>');
     UI.disciplines().forEach(function (d) {
       var books = d.books || [], media = (d.videos || []).concat(d.courses || []);
-      html.push('<details class="week"><summary>' + d.icon + " " + E(d.name) + ' <span class="chip">' + (books.length + media.length) + "</span></summary>" +
+      var guide = (window.MEDIA_GUIDES || {})[d.id] || [];
+      html.push('<details class="week"><summary>' + d.icon + " " + E(d.name) + ' <span class="chip">' + (books.length + media.length) + "</span>" +
+        (guide.length ? ' <span class="chip chip-accent">ruta audiovisual</span>' : "") + "</summary>" +
         '<div class="week-body">' +
         (d.guide ? '<p class="small">' + d.guide + "</p>" : "") +
         '<div class="grid grid-2">' +
@@ -493,7 +528,33 @@
             (books.map(Views._internal.resourceRow).join("") || '<p class="small muted">Sin entradas.</p>') + "</div></div>" +
           '<div class="card"><h4 style="margin-top:0">Videos y cursos</h4><div class="list">' +
             (media.map(Views._internal.resourceRow).join("") || '<p class="small muted">Sin entradas.</p>') + "</div></div>" +
-        "</div></div></details>");
+        "</div>");
+      if (guide.length) {
+        html.push('<div class="card mt"><h4 style="margin-top:0">Ruta audiovisual</h4>' +
+          '<p class="small muted">Orden sugerido. No es una lista para acumular: cada video tiene una tarea concreta y preguntas que deberías poder responder al terminarlo.</p>');
+        guide.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).forEach(function (g) {
+          var ref = g.moduleId ? UI.findModule(g.moduleId) : null;
+          html.push('<div class="lesson" style="padding:12px 0;border-top:1px solid var(--line)">');
+          html.push('<p style="margin:0 0 4px"><strong>' + (g.order ? g.order + ". " : "") + E(g.title) + "</strong>" +
+            (g.author ? ' <span class="small muted">— ' + E(g.author) + "</span>" : "") + "</p>");
+          var links = [];
+          if (g.url) links.push('<a href="' + E(g.url) + '" target="_blank" rel="noopener">Abrir el video</a>');
+          if (ref) links.push('<a data-action="go" data-route="estudio/' + E(ref.mod.id) + '">Módulo: ' + E(ref.mod.title) + "</a>");
+          if (links.length) html.push('<p class="small">' + links.join(" · ") + "</p>");
+          if (g.watch) html.push("<p>" + E(g.watch) + "</p>");
+          if (g.focus && g.focus.length) {
+            html.push('<p class="small" style="margin-bottom:2px"><strong>Qué observar</strong></p><ul class="small">' +
+              g.focus.map(function (x) { return "<li>" + E(x) + "</li>"; }).join("") + "</ul>");
+          }
+          if (g.questions && g.questions.length) {
+            html.push('<p class="small" style="margin-bottom:2px"><strong>Preguntas guía</strong></p><ol class="small">' +
+              g.questions.map(function (x) { return "<li>" + E(x) + "</li>"; }).join("") + "</ol>");
+          }
+          html.push("</div>");
+        });
+        html.push("</div>");
+      }
+      html.push("</div></details>");
     });
 
     html.push('<div class="callout mt"><div class="ct">Cómo elegir</div><p>No leas dos libros del mismo tema en paralelo: elige uno como principal y usa el otro solo como consulta cuando algo no te cierre. ' +

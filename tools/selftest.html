@@ -49,6 +49,14 @@
 <script src="../data/disciplinas/complejidad.js"></script>
 <script src="../data/disciplinas/proyectos.js"></script>
 <script src="../data/disciplinas/fundamentos.js"></script>
+<script src="../data/disciplinas/programacion.js"></script>
+<script src="../data/disciplinas/redes.js"></script>
+<script src="../data/disciplinas/ia.js"></script>
+<script src="../data/disciplinas/vision.js"></script>
+<script src="../data/disciplinas/cientifica.js"></script>
+<script src="../data/disciplinas/basedatos.js"></script>
+<script src="../data/medios.js"></script>
+<script src="../data/modelos.js"></script>
 <script src="../js/store.js"></script>
 <script src="../js/ai.js"></script>
 <script src="../js/ui.js"></script>
@@ -57,6 +65,7 @@
 <script src="../js/views2.js"></script>
 <script src="../js/simulacro.js"></script>
 <script src="../js/horario.js"></script>
+<script src="../js/documentos.js"></script>
 <script src="../js/app.js"></script>
 
 <script>
@@ -79,16 +88,33 @@
 
   try {
     /* --- 1. Carga del contenido --- */
-    eq(UI.disciplines().length, 5, "Se cargan 5 disciplinas");
+    eq(UI.disciplines().length, 11, "Se cargan 11 disciplinas");
     var nLegacy = UI.disciplines().reduce(function (a, d) { return a + (d.modules || []).length; }, 0);
     var nUnidad = UI.unitLessons().length;
-    eq(nLegacy, 40, "Se cargan los 40 módulos legacy (8 por disciplina)");
+    eq(nLegacy, 79, "Se cargan los 79 módulos (73 obligatorios y 6 opcionales)");
     ok(nUnidad >= 5, "Se cargan las lecciones escritas por unidad", nUnidad);
     eq(UI.allModules().length, nLegacy + nUnidad, "Los módulos estudiables son los legacy más las lecciones por unidad");
-    ok(UI.totalHours() >= 200, "Las horas totales superan las 200", UI.totalHours());
+    ok(UI.totalHours() >= 380, "Las horas totales superan las 380", UI.totalHours());
     var modsPorDisc = UI.disciplines().map(function (d) { return (d.modules || []).length; });
-    ok(modsPorDisc.every(function (n) { return n >= 8; }),
-       "Cada disciplina tiene al menos 8 módulos", modsPorDisc.join(","));
+    ok(modsPorDisc.every(function (n) { return n >= 5; }),
+       "Cada disciplina tiene al menos 5 módulos", modsPorDisc.join(","));
+    ok(UI.optionalModules().length === 6, "Existen 6 módulos opcionales (Bases de datos)");
+    ok(UI.requiredModules().length + UI.optionalModules().length === UI.allModules().length,
+       "Todo módulo es obligatorio u opcional");
+
+    // La ruta audiovisual debe apuntar a disciplinas y módulos que existan.
+    if (window.MEDIA_GUIDES) {
+      Object.keys(window.MEDIA_GUIDES).forEach(function (discId) {
+        ok(UI.findDiscipline(discId) !== null,
+           "La ruta audiovisual apunta a una disciplina existente: " + discId);
+        (window.MEDIA_GUIDES[discId] || []).forEach(function (g) {
+          if (g.moduleId) {
+            ok(UI.findModule(g.moduleId) !== null,
+               "El video '" + g.title + "' apunta a un módulo existente", g.moduleId);
+          }
+        });
+      });
+    }
     ok(UI.findModule("cx-m4") !== null, "Se localiza el módulo cx-m4");
     ok(UI.findDiscipline("arquitecturas") !== null, "Se localiza la disciplina arquitecturas");
     eq(UI.findModule("no-existe"), null, "Un módulo inexistente devuelve null");
@@ -181,6 +207,7 @@
       ["horario", function () { return Views.horario(); }],
       ["simulacro", function () { return Views.simulacro(); }],
       ["plan", function () { return Views.plan(); }],
+      ["documentos", function () { return Views.documentos(); }],
       ["programa", function () { return Views.programa("diseno-y-analisis-de-algoritmos"); }],
       ["programa optativa", function () { return Views.programa("verificacion-de-modelos"); }],
       ["fundamentos", function () { return Views.fundamentos(); }],
@@ -266,7 +293,8 @@
         localStorage.setItem(KEY, JSON.stringify({ version: 1, settings: { examDate: "2027-03-01" } }));
         var mig = Store.load();
         eq(mig.settings.examDate, "2027-04-08", "La migración cambia el antiguo valor por defecto por la fecha del plan");
-        eq(JSON.parse(localStorage.getItem(KEY)).version, 2, "La migración queda guardada como versión 2");
+        eq(JSON.parse(localStorage.getItem(KEY)).version, 3, "La migración queda guardada como versión 3");
+        eq(JSON.parse(localStorage.getItem(KEY)).settings.hoursPerWeek, 28, "La migración v2 → v3 pasa el ritmo por defecto a 4 h/día");
         localStorage.setItem(KEY, JSON.stringify({ version: 1, settings: { examDate: "2027-05-20" } }));
         eq(Store.load().settings.examDate, "2027-05-20", "La migración respeta una fecha elegida por el alumno");
       } finally {
@@ -417,6 +445,36 @@
     ok(htmlProg.indexOf('data-route="estudio/cx-m1"') !== -1, "El programa enlaza la lección de su unidad con contenido");
     Store.state.topics = {}; Store.state.attempts = {};
 
+    /* --- 12e. Documentos de admisión --- */
+    Store.state.documentos = {};
+    var docsLista = Views.documentosActions.list();
+    eq(docsLista.length, 17, "El catálogo de documentos tiene 17 apartados");
+    var docPr0 = Views.documentosActions.progress();
+    eq(docPr0.total, 18, "El progreso cuenta 18 pasos (el acta tiene dos plecas)");
+    eq(docPr0.done, 0, "Sin marcar nada, el avance es 0");
+    eq(docPr0.pct, 0, "Sin marcar nada, el porcentaje es 0%");
+    Views.documentosActions.toggle("acta-nacimiento", "obtenida");
+    var docPr1 = Views.documentosActions.progress();
+    eq(docPr1.done, 1, "Marcar una pleca suma un paso");
+    eq(docPr1.pct, Math.round(1 / 18 * 100), "El porcentaje se redondea sobre 18 pasos");
+    ok(docPr1.itemsDone === 0, "El acta no cuenta como completa hasta legalizarla");
+    Views.documentosActions.toggle("acta-nacimiento", "legalizada");
+    var docPr2 = Views.documentosActions.progress();
+    eq(docPr2.itemsDone, 1, "Con las dos plecas, el acta queda completa");
+    ok(Views.documentosActions.motivation(100).title.indexOf("Expediente completo") !== -1,
+       "El mensaje de 100% celebra el expediente completo");
+    Views.documentosActions.setLink("equivalencia-notas", "https://ejemplo.test/carpeta");
+    Views.documentosActions.setNote("equivalencia-notas", "Pendiente de firma");
+    var htmlDocs = Views.documentos();
+    ok(htmlDocs.indexOf("Documentos de admisión") !== -1, "La vista de documentos se renderiza");
+    ok(htmlDocs.indexOf("Acta de nacimiento") !== -1 && htmlDocs.indexOf("Legalizada") !== -1,
+       "El acta muestra sus dos plecas");
+    ok(htmlDocs.indexOf("Abrir enlace") !== -1 && htmlDocs.indexOf("Pendiente de firma") !== -1,
+       "El enlace y la nota del documento se muestran");
+    ok(htmlDocs.indexOf("Beca, visa y viaje") !== -1 && htmlDocs.indexOf("Vuelo") !== -1,
+       "El catálogo incluye la fase de beca, visa y viaje");
+    Store.state.documentos = {};
+
   } catch (e) {
     fail++;
     out.push("EXCEPCIÓN NO CONTROLADA: " + (e && e.stack ? e.stack : e));
@@ -428,9 +486,15 @@
   Store.state.attempts = {};
   Store.state.topics = {};
 
-  var nPreguntasTotal = UI.allModules().reduce(function (a, x) { return a + (x.mod.quiz || []).length; }, 0);
+  var nPreguntasTotal = UI.requiredModules().reduce(function (a, x) { return a + (x.mod.quiz || []).length; }, 0);
   eq(Views.simulacroActions.poolSize("todas", []), nPreguntasTotal,
-     "El simulacro usa todas las preguntas del temario");
+     "El simulacro usa todas las preguntas del temario obligatorio");
+  ok(UI.optionalModules().every(function (x) {
+    return Views.simulacroActions.poolSize("todas", []) === nPreguntasTotal &&
+      !Views.simulacroActions.start({ count: 100000, minutes: 0, scope: "todas", blocks: [] })
+        .questions.some(function (q) { return q.moduleId === x.mod.id; });
+  }), "Los módulos opcionales quedan fuera del simulacro");
+  Views.simulacroActions.reset();
   ok(Views.simulacroActions.poolSize("elegir", ["basicas"]) >= 30 + 50, "El bloque de básicas incluye las preguntas de las lecciones por unidad");
 
   // Se deja un módulo claramente reprobado para comprobar la priorización.
@@ -601,6 +665,106 @@
   Store.removeSimulacro(Store.allSimulacros()[0].id);
   eq(Store.allSimulacros().length, 0, "Se puede borrar un simulacro");
 
+  // Exámenes modelo fijos y reproducibles.
+  (function () {
+    var modelos = window.EXAM_MODELS || [];
+    ok(modelos.length >= 3, "Hay al menos 3 exámenes modelo", modelos.length);
+    var ids = {}, dup = false;
+    modelos.forEach(function (mo) { if (ids[mo.id]) dup = true; ids[mo.id] = 1; });
+    ok(!dup, "Los identificadores de examen modelo son únicos");
+
+    var bank = Views.simulacroActions.modelBank();
+    var available = 0;
+    Object.keys(bank).forEach(function (k) { available += bank[k].length; });
+
+    modelos.forEach(function (mo) {
+      var pool = Views.simulacroActions.modelPool(mo);
+      eq(pool.length, Math.min(mo.count, available),
+         "El modelo " + mo.id + " arma el número de preguntas previsto");
+      ok(pool.every(function (q) {
+        var h = UI.findModule(q.moduleId);
+        return h && !h.mod.optional;
+      }), "El modelo " + mo.id + " no usa módulos opcionales");
+    });
+
+    modelos.forEach(function (mo) {
+      var cov = Views.simulacroActions.modelCoverage(mo);
+      eq(cov.questions, mo.count, "La cobertura coincide con el tamaño del modelo " + mo.id);
+      eq(cov.disciplines, 10, "El modelo " + mo.id + " toca las 10 disciplinas obligatorias");
+      ok(cov.modules >= 40, "El modelo " + mo.id + " abarca al menos 40 módulos distintos", cov.modules);
+    });
+
+    var resist = null;
+    modelos.forEach(function (mo) { if (mo.kind === "resistencia") resist = mo; });
+    ok(resist !== null, "Existe un examen de resistencia");
+    ok(resist.count > 60, "El examen de resistencia supera las 60 preguntas", resist.count);
+    eq(resist.minutes, 180, "El examen de resistencia dura 3 horas");
+    eq(Views.simulacroActions.modelPool(resist).length, resist.count,
+       "El examen de resistencia arma todas sus preguntas");
+
+    var pc = Views.simulacroActions.paceInfo(600, 60);
+    eq(pc.perQuestion, 10, "El ritmo se calcula en segundos por pregunta");
+    eq(pc.in180, 1080, "La proyección a 3 horas usa 180 minutos");
+
+    Views.simulacroActions.startModel(modelos[0]);
+    var sTiempo = Views.simulacroActions.session();
+    sTiempo.qShownAt = Date.now() - 5000;
+    Views.simulacroActions.goto(1);
+    ok(sTiempo.times[0] >= 4.5,
+       "Al cambiar de pregunta se acumula el tiempo dedicado", sTiempo.times[0]);
+    Views.simulacroActions.pick(0);
+    sTiempo.qShownAt = Date.now() - 3000;
+    Views.simulacroActions.goto(2);
+    Views.simulacroActions.submit();
+    var rTiempo = Views.simulacroActions.session().result;
+    eq(rTiempo.times.length, sTiempo.questions.length,
+       "El resultado guarda el tiempo de cada pregunta");
+    ok(rTiempo.times.some(function (t) { return t > 0; }),
+       "El resultado conserva los tiempos registrados");
+    eq(typeof rTiempo.answered, "number", "El resultado registra cuántas preguntas se respondieron");
+    ok(rTiempo.answered < rTiempo.total,
+       "Las preguntas sin responder se cuentan aparte", rTiempo.answered + "/" + rTiempo.total);
+    Views.simulacroActions.reset();
+
+    var firma = function (mo) {
+      return Views.simulacroActions.modelPool(mo).map(function (q) {
+        return q.moduleId + "|" + q.q;
+      }).join("#");
+    };
+    eq(firma(modelos[1]), firma(modelos[1]),
+       "Un examen modelo es reproducible: misma semilla, misma selección");
+    ok(firma(modelos[1]) !== firma(modelos[2]),
+       "Dos exámenes modelo distintos dan selecciones distintas");
+
+    Views.simulacroActions.startModel(modelos[0]);
+    var smModel = Views.simulacroActions.session();
+    ok(smModel !== null, "El examen modelo arranca");
+    eq(smModel.config.scope, "modelo", "El examen queda marcado como modelo");
+    eq(smModel.questions.length, Math.min(modelos[0].count, available),
+       "El examen arranca con las preguntas del modelo");
+    Views.simulacroActions.reset();
+  })();
+
+  // Evolución por examen modelo: nota y ritmo entre intentos.
+  Store.state.simulacros = [];
+  Store.recordSimulacro({
+    config: { scope: "modelo", modelId: "modelo-a", modelTitle: "Modelo A" },
+    score: 30, total: 60, pct: 50, seconds: 600, byBlock: {}, review: []
+  });
+  Store.recordSimulacro({
+    config: { scope: "modelo", modelId: "modelo-a", modelTitle: "Modelo A" },
+    score: 42, total: 60, pct: 70, seconds: 480, byBlock: {}, review: []
+  });
+  var evo = Store.modelEvolution();
+  eq(evo.length, 1, "La evolución agrupa los intentos del mismo modelo");
+  eq(evo[0].count, 2, "Cuenta los intentos del modelo");
+  eq(evo[0].deltaPct, 20, "Calcula la diferencia entre el primer y el último intento");
+  eq(evo[0].lastPace, 8, "Calcula el ritmo del último intento");
+  eq(evo[0].bestPace, 8, "Conserva el mejor ritmo");
+  ok(Views.evaluaciones().indexOf("Evolución por examen modelo") !== -1,
+     "La vista de evaluaciones muestra la evolución por modelo");
+  Store.state.simulacros = [];
+
   } catch (e) {
     fail++;
     out.push("EXCEPCIÓN EN PRUEBAS DEL SIMULACRO: " + (e && e.stack ? e.stack : e));
@@ -618,14 +782,20 @@
     Store.state.attempts = {};
     Store.state.topics = {};
     Store.settings().hoursPerWeek = 21;          // 3 h al día
-    // 151 días ≈ 129 laborables × 3 h ≈ 387 h: holgura para el temario, que crece con cada lección nueva.
-    Store.settings().examDate = fechaLocal(150);
+    // 301 días ≈ 258 laborables × 3 h ≈ 774 h: holgura para el temario completo.
+    Store.settings().examDate = fechaLocal(300);
 
     var plan = Views.horarioPlan();
-    eq(plan.plan.length, 151, "El plan abarca de hoy a la prueba, ambos incluidos");
+    eq(plan.plan.length, 301, "El plan abarca de hoy a la prueba, ambos incluidos");
     eq(plan.horasPorDia, 3, "21 h semanales equivalen a 3 h al día");
-    ok(plan.alcanza, "Con 151 días y 3 h al día cabe todo el temario",
+    ok(plan.alcanza, "Con 301 días y 3 h al día cabe todo el temario",
        plan.horasNecesarias + " h necesarias, " + plan.capacidadTotal + " h disponibles");
+    ok(plan.plan.every(function (d) {
+      return d.items.every(function (it) {
+        var hit = UI.findModule(it.moduleId);
+        return hit && !hit.mod.optional;
+      });
+    }), "El plan diario excluye los módulos opcionales");
 
     var conContenido = plan.plan.filter(function (d) { return d.items.length; });
     eq(conContenido[0].items[0].moduleId, Plan.studyItems()[0].mod.id,

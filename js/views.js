@@ -13,7 +13,7 @@
   function orderedModules() { return Plan.studyItems(); }
 
   function nextStep() {
-    var ord = orderedModules();
+    var ord = orderedModules().filter(function (x) { return !x.mod.optional; });
     for (var i = 0; i < ord.length; i++) {
       var p = Store.moduleProgress(ord[i].mod);
       if (!p.read) return { item: ord[i], why: "Sin estudiar todavía" };
@@ -29,7 +29,8 @@
     var st = Store.settings();
     var days = Store.daysToExam();
     var pending = 0, hoursLeft = 0;
-    UI.allModules().forEach(function (x) {
+    // Los módulos opcionales no entran en el plan del examen.
+    UI.requiredModules().forEach(function (x) {
       var p = Store.moduleProgress(x.mod);
       if (p.pct < 100) { pending++; hoursLeft += Number(x.mod.hours) || 0; }
     });
@@ -59,7 +60,7 @@
     var m = hit.mod, prog = Store.moduleProgress(m);
     return '<div class="row">' +
       '<div class="grow">' +
-        '<div class="t">' + (prefix ? '<span class="muted small">' + E(prefix) + "</span> " : "") + E(m.title) + "</div>" +
+        '<div class="t">' + (prefix ? '<span class="muted small">' + E(prefix) + "</span> " : "") + E(m.title) + (m.optional ? ' <span class="chip">Opcional</span>' : "") + "</div>" +
         '<div class="d">' + (m.hours || "—") + " h · " + (m.quiz || []).length + " preguntas de quiz</div>" +
         '<div class="mt-sm">' + UI.bar(prog.pct, hit.disc.color) + "</div>" +
       "</div>" +
@@ -511,11 +512,12 @@
     } else {
       html.push('<button class="btn btn-ghost btn-sm" data-action="go" data-route="fundamentos">← Fundamentos previos</button>');
     }
-    html.push('<div class="spread mt-sm"><div><h1 style="margin-bottom:4px">' + E(m.title) + "</h1>" +
+    html.push('<div class="spread mt-sm"><div><h1 style="margin-bottom:4px">' + E(m.title) + (m.optional ? ' <span class="chip">Opcional</span>' : "") + "</h1>" +
       '<p class="muted small" style="margin:0">' + E(Plan.contextLabel(m.id)) + "</p></div>" + UI.statusChip(prog) + "</div>");
 
     html.push('<div class="gap mt-sm">' +
       catChip(m.id) +
+      (m.optional ? '<span class="chip">Opcional</span>' : "") +
       '<span class="chip">' + (m.hours || "—") + " h estimadas</span>" +
       '<span class="chip">' + (m.quiz || []).length + " preguntas</span>" +
       (prog.best !== null ? '<span class="chip chip-accent">Mejor quiz: ' + prog.best + "%</span>" : "") +

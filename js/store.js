@@ -13,12 +13,14 @@
   var OLD_DEFAULT_EXAM_DATE = "2027-03-01";
 
   var DEFAULTS = {
-    version: 2,
+    version: 3,
     theme: "dark",
     settings: {
-      // A 3 h diarias (21 h/semana). Se cambia en Ajustes.
+      // Examen General de Conocimientos: 8 de abril de 2027 (convocatoria 2028-1).
+      // A 4 h diarias (28 h/semana): el temario completo no cabe a 3 h/día.
+      // Ambas cosas se cambian en Ajustes.
       examDate: PLAN_EXAM_DATE,
-      hoursPerWeek: 21,
+      hoursPerWeek: 28,
       studentName: "",
       ai: {
         provider: "anthropic",   // "anthropic" | "openai"
@@ -42,7 +44,9 @@
     // { id, at, config, score, total, pct, seconds, byDiscipline, review }
     simulacros: [],
     // moduleId -> lastVisited ISO
-    lastVisited: {}
+    lastVisited: {},
+    // Documentos de admisión: id -> { checks: { paso: true }, link, note }
+    documentos: {}
   };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -72,11 +76,18 @@
       var parsed = null;
       if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
       this.state = deepMerge(DEFAULTS, parsed);
+      // Migración v1 -> v2: la convocatoria oficial 2028-1 fija el Examen
+      // General de Conocimientos el 8 de abril de 2027, no el 1 de marzo.
       if (parsed && (parsed.version || 1) < 2) {
-        // v1 → v2: la fecha por defecto pasa a la del plan oficial. Solo se
-        // cambia si seguía el valor por defecto anterior, no una fecha elegida.
         if (this.state.settings.examDate === OLD_DEFAULT_EXAM_DATE) this.state.settings.examDate = PLAN_EXAM_DATE;
         this.state.version = 2;
+        this.save();
+      }
+      // Migración v2 -> v3: con 3 h/día el temario completo no cabe antes del
+      // examen, así que el plan por defecto pasa a 4 h/día (28 h/semana).
+      if (parsed && (parsed.version || 1) < 3) {
+        if (this.state.settings.hoursPerWeek === 21) this.state.settings.hoursPerWeek = 28;
+        this.state.version = 3;
         this.save();
       }
       return this.state;
@@ -221,6 +232,45 @@
       return a.length ? a[0] : null;
     },
 
+    // Evolución por examen modelo: agrupa los intentos del mismo modelo y
+    // calcula la tendencia de nota y de ritmo. Devuelve un grupo por modelo
+    // con intentos, ordenados del más antiguo al más reciente.
+    modelEvolution: function () {
+      var groups = {};
+      (this.state.simulacros || []).forEach(function (s) {
+        var c = s.config || {};
+        if (c.scope !== "modelo" || !c.modelId) return;
+        if (!groups[c.modelId]) {
+          groups[c.modelId] = { modelId: c.modelId, title: c.modelTitle || c.modelId, attempts: [] };
+        }
+        groups[c.modelId].attempts.push(s);
+      });
+
+      var paceOf = function (s) {
+        return s.seconds && s.total ? Math.round(s.seconds / s.total) : null;
+      };
+
+      return Object.keys(groups).map(function (id) {
+        var g = groups[id];
+        g.attempts.sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
+        var first = g.attempts[0];
+        var last = g.attempts[g.attempts.length - 1];
+        var best = g.attempts.reduce(function (m, s) { return s.pct > m.pct ? s : m; }, first);
+        var bestPace = g.attempts.reduce(function (p, s) {
+          var x = paceOf(s);
+          return (x !== null && (p === null || x < p)) ? x : p;
+        }, null);
+        return {
+          modelId: id, title: g.title, attempts: g.attempts, count: g.attempts.length,
+          first: first, last: last, best: best,
+          deltaPct: last.pct - first.pct,
+          lastPace: paceOf(last), bestPace: bestPace
+        };
+      }).sort(function (a, b) {
+        return new Date(b.last.at) - new Date(a.last.at);
+      });
+    },
+
     removeSimulacro: function (id) {
       this.state.simulacros = (this.state.simulacros || []).filter(function (s) { return s.id !== id; });
       this.save();
@@ -275,17 +325,21 @@
 
     disciplineProgress: function (disc) {
       var self = this;
-      var total = 0, sum = 0, done = 0;
+      var total = 0, sum = 0, done = 0, required = 0;
       (disc.modules || []).forEach(function (m) {
+        // Los módulos opcionales no cuentan para el progreso del examen.
+        if (m.optional) return;
+        required++;
         var r = self.moduleProgress(m);
         sum += r.pct;
         total += 100;
         if (r.pct === 100) done++;
       });
       return {
-        pct: total ? Math.round(sum / total * 100) : 0,
+        pct: total ? Math.round(sum / total * 100) : null,
         modulesDone: done,
-        modulesTotal: (disc.modules || []).length
+        modulesTotal: required,
+        optionalOnly: required === 0
       };
     },
 
@@ -294,6 +348,8 @@
       var sum = 0, n = 0, done = 0, totalMods = 0;
       (cur.disciplines || []).forEach(function (d) {
         var r = self.disciplineProgress(d);
+        // Una disciplina compuesta solo de módulos opcionales no entra en la media.
+        if (!r.modulesTotal) return;
         sum += r.pct; n++;
         done += r.modulesDone;
         totalMods += r.modulesTotal;

@@ -15,9 +15,37 @@
   var LEG = window.LEGACY || { byId: {}, byDiscipline: {}, mapping: {} };
   var MAP = LEG.mapping || {};
   var PROMOVIDOS = MAP.promovidos || {};
-  var APOYO = MAP.apoyo || {};
+  var APOYO = {};
+  Object.keys(MAP.apoyo || {}).forEach(function (id) { APOYO[id] = MAP.apoyo[id]; });
   var FUNDAMENTOS = MAP.fundamentos || [];
   var POR_PROGRAMA = MAP.porPrograma || {};
+
+  // Contenido añadido después del mapeo legacy (las seis disciplinas nuevas y
+  // las ampliaciones de arquitecturas y fundamentos). Se vincula como material
+  // de apoyo del programa oficial correspondiente: se estudia y evalúa, pero
+  // no sustituye a las unidades oficiales ni suma al % del plan.
+  var EXTRA_APOYO = {};
+  function extra(programSlug, ids) {
+    ids.forEach(function (id) { EXTRA_APOYO[id] = { programSlug: programSlug, units: [] }; });
+  }
+  extra("arquitectura-de-computadoras", ["arq-m9", "arq-m10"]);
+  extra("automatas-y-lenguajes-formales", ["fd-m9"]);
+  extra("logica-computacional", ["fd-m10"]);
+  extra("programacion-avanzada", ["prg-m1", "prg-m2", "prg-m3", "prg-m4", "prg-m5", "prg-m6"]);
+  extra("redes-de-computadoras", ["red-m1", "red-m2", "red-m3", "red-m4", "red-m5", "red-m6"]);
+  extra("inteligencia-artificial", ["ia-m1", "ia-m2", "ia-m3", "ia-m4", "ia-m5", "ia-m6"]);
+  extra("vision-computacional", ["vis-m1", "vis-m2", "vis-m3", "vis-m4", "vis-m5", "vis-m6"]);
+  extra("modelacion-matematica-y-computacional-i", ["cm-m1", "cm-m2", "cm-m3", "cm-m4", "cm-m5"]);
+  extra("bases-de-datos-i", ["bd-m1", "bd-m2", "bd-m3", "bd-m4", "bd-m5", "bd-m6"]);
+  Object.keys(EXTRA_APOYO).forEach(function (id) { if (!APOYO[id]) APOYO[id] = EXTRA_APOYO[id]; });
+
+  function isOptional(id) {
+    var hit = UI.findModule(id);
+    return !!(hit && hit.mod && hit.mod.optional);
+  }
+  function apoyoIds() {
+    return Object.keys(APOYO).filter(function (id) { return !isOptional(id); });
+  }
 
   var SECTION_SHORT = { basicas: "Básicas", especializadas: "Especializadas", optativas: "Optativas", investigacion: "Investigación" };
 
@@ -145,6 +173,7 @@
 
     BLOCK_IDS: BLOCK_IDS,
     blockLabel: function (bid) { return BLOCK_LABEL[bid] || ""; },
+    isOptional: isOptional,
 
     blockOf: function (legacyId) {
       var cat = Plan.category(legacyId);
@@ -239,7 +268,7 @@
         unitsTotal: unitsTotal,
         programsTotal: Plan.programs().length,
         fundamentos: avg(FUNDAMENTOS),
-        apoyo: avg(Object.keys(APOYO))
+        apoyo: avg(apoyoIds())
       };
     },
 
@@ -253,7 +282,7 @@
           units += (p.units || []).length;
           (p.units || []).forEach(function (u) { if (Plan.unitContentId(p, u)) withContent++; });
         });
-        CONTENT_IDS.concat(Object.keys(APOYO)).forEach(function (id) {
+        CONTENT_IDS.concat(apoyoIds()).forEach(function (id) {
           if (Plan.blockOf(id) === sid) ids.push(id);
         });
         var a = avg(ids);

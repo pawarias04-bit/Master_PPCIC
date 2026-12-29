@@ -1110,3 +1110,39 @@ body.skin-dashboard .toast {
   body.skin-dashboard .db-banner { background: none; color: #000; border: 1px solid #ccc; }
   body.skin-dashboard .db-banner::before { display: none; }
 }
+
+/* ---------- Documentos de admisión ---------- */
+
+.doc-progress .ring { --c: var(--ok, var(--db-violet)); }
+.doc-phase { margin-top: 26px; }
+.doc-item { transition: border-color .2s ease, box-shadow .2s ease; }
+.doc-item.done { border-color: color-mix(in srgb, var(--ok, #1a9e63) 45%, var(--db-line, var(--line))); }
+
+.doc-checks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.doc-check {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border: 1px solid var(--db-line-2, var(--line));
+  border-radius: 999px; cursor: pointer; font-size: 13.5px;
+  background: var(--db-card, var(--surface)); color: var(--db-text, var(--text));
+  user-select: none;
+}
+.doc-check:hover { border-color: var(--db-violet, var(--accent)); }
+.doc-check input { width: auto; margin: 0; accent-color: var(--db-violet, var(--accent)); }
+.doc-check.done {
+  border-color: var(--ok, #1a9e63);
+  background: color-mix(in srgb, var(--ok, #1a9e63) 12%, transparent);
+  color: var(--ok, #1a9e63); font-weight: 600;
+}
+
+.doc-fields {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px; margin-top: 13px;
+}
+.doc-fields .field label { font-size: 12px; color: var(--db-text-2, var(--text-2)); }
+.doc-link { margin-top: 6px; font-size: 13px; }
+.doc-link a { font-weight: 600; }
+
+@media (max-width: 640px) {
+  .doc-fields { grid-template-columns: 1fr; }
+  .doc-progress .ring { width: 54px; height: 54px; flex-basis: 54px; }
+}
