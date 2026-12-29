@@ -65,6 +65,7 @@
 <script src="../js/views2.js"></script>
 <script src="../js/simulacro.js"></script>
 <script src="../js/horario.js"></script>
+<script src="../js/documentos.js"></script>
 <script src="../js/app.js"></script>
 
 <script>
@@ -206,6 +207,7 @@
       ["horario", function () { return Views.horario(); }],
       ["simulacro", function () { return Views.simulacro(); }],
       ["plan", function () { return Views.plan(); }],
+      ["documentos", function () { return Views.documentos(); }],
       ["programa", function () { return Views.programa("diseno-y-analisis-de-algoritmos"); }],
       ["programa optativa", function () { return Views.programa("verificacion-de-modelos"); }],
       ["fundamentos", function () { return Views.fundamentos(); }],
@@ -442,6 +444,36 @@
     ok(htmlProg.indexOf("Bibliografía oficial") !== -1, "El programa muestra su bibliografía oficial");
     ok(htmlProg.indexOf('data-route="estudio/cx-m1"') !== -1, "El programa enlaza la lección de su unidad con contenido");
     Store.state.topics = {}; Store.state.attempts = {};
+
+    /* --- 12e. Documentos de admisión --- */
+    Store.state.documentos = {};
+    var docsLista = Views.documentosActions.list();
+    eq(docsLista.length, 17, "El catálogo de documentos tiene 17 apartados");
+    var docPr0 = Views.documentosActions.progress();
+    eq(docPr0.total, 18, "El progreso cuenta 18 pasos (el acta tiene dos plecas)");
+    eq(docPr0.done, 0, "Sin marcar nada, el avance es 0");
+    eq(docPr0.pct, 0, "Sin marcar nada, el porcentaje es 0%");
+    Views.documentosActions.toggle("acta-nacimiento", "obtenida");
+    var docPr1 = Views.documentosActions.progress();
+    eq(docPr1.done, 1, "Marcar una pleca suma un paso");
+    eq(docPr1.pct, Math.round(1 / 18 * 100), "El porcentaje se redondea sobre 18 pasos");
+    ok(docPr1.itemsDone === 0, "El acta no cuenta como completa hasta legalizarla");
+    Views.documentosActions.toggle("acta-nacimiento", "legalizada");
+    var docPr2 = Views.documentosActions.progress();
+    eq(docPr2.itemsDone, 1, "Con las dos plecas, el acta queda completa");
+    ok(Views.documentosActions.motivation(100).title.indexOf("Expediente completo") !== -1,
+       "El mensaje de 100% celebra el expediente completo");
+    Views.documentosActions.setLink("equivalencia-notas", "https://ejemplo.test/carpeta");
+    Views.documentosActions.setNote("equivalencia-notas", "Pendiente de firma");
+    var htmlDocs = Views.documentos();
+    ok(htmlDocs.indexOf("Documentos de admisión") !== -1, "La vista de documentos se renderiza");
+    ok(htmlDocs.indexOf("Acta de nacimiento") !== -1 && htmlDocs.indexOf("Legalizada") !== -1,
+       "El acta muestra sus dos plecas");
+    ok(htmlDocs.indexOf("Abrir enlace") !== -1 && htmlDocs.indexOf("Pendiente de firma") !== -1,
+       "El enlace y la nota del documento se muestran");
+    ok(htmlDocs.indexOf("Beca, visa y viaje") !== -1 && htmlDocs.indexOf("Vuelo") !== -1,
+       "El catálogo incluye la fase de beca, visa y viaje");
+    Store.state.documentos = {};
 
   } catch (e) {
     fail++;

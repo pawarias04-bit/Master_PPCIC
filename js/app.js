@@ -12,6 +12,7 @@
     ruta: "Ruta de estudio",
     horario: "Horario diario",
     plan: "Plan de estudios",
+    documentos: "Documentos de admisión",
     programa: "Programa",
     fundamentos: "Fundamentos previos",
     estudio: "Estudio",
@@ -49,6 +50,7 @@
       case "ruta": out = Views.ruta(); break;
       case "horario": out = Views.horario(); break;
       case "plan": out = Views.plan(); break;
+      case "documentos": out = Views.documentos ? Views.documentos() : ""; break;
       case "programa": out = Views.programa(r.arg); break;
       case "fundamentos": out = Views.fundamentos(); break;
       case "estudio": out = Views.estudio(r.arg); break;
@@ -258,6 +260,20 @@
 
       case "modal-yes":
         UI.closeModal();
+        break;
+
+      /* --- Documentos de admisión --- */
+
+      case "doc-toggle":
+        if (Views.documentosActions) {
+          var docId = el.getAttribute("data-doc");
+          var docStep = el.getAttribute("data-step");
+          Views.documentosActions.toggle(docId, docStep);
+          var docPr = Views.documentosActions.progress();
+          render();
+          if (docPr.pct === 100) UI.toast("¡Documentos completos! 🎉", "ok");
+          else if (docPr.pct > 0 && docPr.pct % 25 === 0) UI.toast("Avance: " + docPr.pct + "% del expediente.", "ok");
+        }
         break;
 
       /* --- Estudio --- */
@@ -599,6 +615,15 @@
     if (t.matches && t.matches("[data-tutor-ctx]")) {
       Views.tutorState.ctxModule = t.value;
       UI.toast(!t.value ? "Contexto libre." : (t.value.indexOf("u:") === 0 ? "Contexto anclado a la unidad." : "Contexto anclado al módulo."));
+    }
+    if (t.matches && t.matches("[data-doc-link]") && Views.documentosActions) {
+      Views.documentosActions.setLink(t.getAttribute("data-doc-link"), t.value);
+      render();
+      UI.toast(t.value.trim() ? "Enlace guardado." : "Enlace eliminado.");
+    }
+    if (t.matches && t.matches("[data-doc-note]") && Views.documentosActions) {
+      Views.documentosActions.setNote(t.getAttribute("data-doc-note"), t.value);
+      UI.toast("Nota guardada.");
     }
     if (t.id === "importFile" && t.files && t.files[0]) importData(t.files[0]);
   });

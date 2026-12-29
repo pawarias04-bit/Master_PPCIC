@@ -44,7 +44,9 @@
     // { id, at, config, score, total, pct, seconds, byDiscipline, review }
     simulacros: [],
     // moduleId -> lastVisited ISO
-    lastVisited: {}
+    lastVisited: {},
+    // Documentos de admisión: id -> { checks: { paso: true }, link, note }
+    documentos: {}
   };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }

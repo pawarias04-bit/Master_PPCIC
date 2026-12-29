@@ -94,6 +94,9 @@ Ambos valores se cambian en Ajustes, y la Ruta de estudio recalcula el plan sola
   Los domingos son de repaso y simulacro; si te atrasas, el plan se reajusta solo.
 - **Plan de estudios** — el plan oficial del PCIC (Tomo II): secciones, programas, unidades con su
   temario oficial, lecciones vinculadas y bibliografía. Las optativas se agrupan por campo.
+- **Documentos** — checklist de documentos legales y trámites de admisión, con barra de progreso
+  motivadora, enlace y nota por documento (el acta de nacimiento tiene dos plecas: la tengo /
+  legalizada). Se guarda en este navegador y se respalda con Exportar JSON.
 - **Fundamentos previos** — los módulos que no forman parte del temario oficial, con progreso aparte.
 - **Estudio** — la lección, con su lugar en el plan (unidad, material de apoyo o fundamentos).
   Incluye autoevaluación de confianza (1–5) y notas personales por módulo.

@@ -39,6 +39,7 @@
     // Define qué va en cada grupo. Las rutas que no existan se ignoran.
     var groups = [
       { title: "GENERAL", routes: ["panel", "ruta", "horario", "plan"] },
+      { title: "ADMISIÓN", routes: ["documentos"] },
       { title: "ESTUDIO", routes: ["quiz", "simulacro", "evaluaciones", "tutor"] },
       { title: "AJUSTES", routes: ["recordatorios", "recomendaciones", "ajustes"] }
     ];
@@ -524,6 +525,8 @@
       sub: "Qué estudiar cada día de aquí a la prueba. Los domingos son de repaso." },
     plan: { tag: "PLAN DE ESTUDIOS", ic: "▤", title: "Plan de estudios",
       sub: "Plan oficial del PCIC: programas, unidades, temario y bibliografía." },
+    documentos: { tag: "ADMISIÓN", ic: "▥", title: "Documentos de admisión",
+      sub: "Checklist de documentos legales y trámites, con barra de avance, enlaces y notas." },
     programa: { tag: "PROGRAMA", ic: "▤", title: "Programa",
       sub: "Unidades, temario oficial, lecciones y bibliografía." },
     fundamentos: { tag: "FUNDAMENTOS PREVIOS", ic: "∑", title: "Fundamentos previos",
@@ -604,7 +607,7 @@
     };
 
     // Vistas sencillas: envoltura con hero + HTML original.
-    ["ruta", "horario", "plan", "fundamentos", "simulacro", "evaluaciones", "recordatorios",
+    ["ruta", "horario", "plan", "documentos", "fundamentos", "simulacro", "evaluaciones", "recordatorios",
      "recomendaciones", "tutor", "ajustes"].forEach(function (name) {
       if (typeof Views[name] !== "function") return;
       originals[name] = Views[name];
